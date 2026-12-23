@@ -1,0 +1,175 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Satış Politikası — MC PvP Platform">
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-10 relative z-10">
+
+    <!-- Sayfalar Arası Geçiş Çubuğu -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6 p-3 rounded-2xl bg-[#0c0717] border border-white/[0.08]">
+      <div class="flex items-center gap-2 text-xs font-mono text-gray-400 px-2">
+        <span class="material-symbols-outlined text-[#ff4e98] text-base">gavel</span>
+        <span>Yasal Belgeler & Politikalar</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/sales-policy" class="px-3.5 py-1.5 rounded-xl bg-[#ff4e98]/20 border border-[#ff4e98]/40 text-[#ff4e98] text-xs font-mono font-bold flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm">receipt_long</span> Satış Politikası
+        </a>
+        <a href="/privacy" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-mono font-bold flex items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-sm text-cyan-400">verified_user</span> Gizlilik Politikası
+        </a>
+      </div>
+    </div>
+
+    <!-- Üst Başlık Kartı -->
+    <div class="rounded-3xl bg-[#0c0717] border border-[#ff4e98]/25 p-6 sm:p-8 mb-8 shadow-2xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ff4e98]/10 border border-[#ff4e98]/30 text-[#ff4e98] text-[10px] font-mono font-bold uppercase tracking-wider mb-3">
+            <span class="material-symbols-outlined text-xs">storefront</span>
+            Mağaza & Kullanım Koşulları
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight">SATIŞ POLİTİKASI</h1>
+          <p class="text-sm text-gray-300 mt-3 max-w-3xl leading-relaxed">
+            İşbu metin, platform mağazası ve sunucuları üzerinden gerçekleştirilen satış işlemleri ile dijital içeriklerin kullanım koşullarını kapsamaktadır.
+          </p>
+        </div>
+        <div class="text-left sm:text-right font-mono text-xs flex-shrink-0">
+          <span class="text-[10px] text-gray-500 uppercase block">Son Güncelleme</span>
+          <span class="text-white font-bold">28 Kasım 2026</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+
+      <!-- Sol İçindekiler Menüsü -->
+      <aside class="lg:col-span-1 lg:sticky lg:top-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-4 shadow-xl space-y-1 font-mono text-xs">
+        <span class="px-3 text-[10px] uppercase tracking-widest text-gray-500 block mb-2">İçindekiler</span>
+        <a href="#madde-1" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">1. İade Koşulları</a>
+        <a href="#madde-2" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">2. Hesap Güvenliği & Devir</a>
+        <a href="#madde-3" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">3. Süreklilik & Fesih</a>
+        <a href="#madde-4" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">4. Dijital İçerik Nedir?</a>
+        <a href="#madde-5" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">5. Erişilebilirlik & Değişiklik</a>
+        <a href="#madde-6" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">6. Dijital İçerik Mülkiyeti</a>
+        <a href="#madde-7" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">7. Yetkili Alımı & İçerik</a>
+      </aside>
+
+      <!-- Sağ İçerik Maddeleri -->
+      <div class="lg:col-span-3 space-y-5">
+
+        <!-- 1. İADE KOŞULLARI -->
+        <section id="madde-1" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-[#ff4e98]/15 border border-[#ff4e98]/30 text-[#ff4e98] font-mono text-xs flex items-center justify-center font-bold">1</span>
+            İADE KOŞULLARI
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Satın aldığınız Dijital İçerikler, hesabınıza anında teslim edilip etkinleşen ürünler olduğu için <strong class="text-white">ücret iadesi yapılmamaktadır.</strong>
+          </p>
+          <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-sm text-amber-100 leading-relaxed">
+            <strong class="text-amber-300">Sezonluk İstisna:</strong> Önceki sezona ait ürünlerde olası bir iade veya telafi talebi için en geç ilgili ayın ilk günü baz alınır. Bu tarihten önce satın alınmış ürünlerin iadesi hiçbir koşulda mümkün değildir.
+          </div>
+        </section>
+
+        <!-- 2. HESAP GÜVENLİĞİ, SATIŞ VE DEVİR -->
+        <section id="madde-2" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-[#ff4e98]/15 border border-[#ff4e98]/30 text-[#ff4e98] font-mono text-xs flex items-center justify-center font-bold">2</span>
+            HESAP GÜVENLİĞİ, SATIŞ VE DEVİR
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Platform bünyesinde bir hesap oluşturduğunuz anda aşağıdaki kuralları kabul ve taahhüt etmiş sayılırsınız:
+          </p>
+          <ul class="space-y-2 text-sm text-gray-300 list-disc list-inside marker:text-[#ff4e98]">
+            <li>Hesap bilgilerinizi gizli tutmak ve güvenliğini sağlamak tamamen sizin sorumluluğunuzdadır.</li>
+            <li>Hesabınızı veya hesap bilgilerinizi üçüncü kişilerle paylaşamazsınız.</li>
+            <li>Hesabınızı satamaz, takas edemez, kiralayamaz veya başka birine devredemezsiniz.</li>
+          </ul>
+        </section>
+
+        <!-- 3. HESAP SÜREKLİLİĞİ VE FESİH DURUMU -->
+        <section id="madde-3" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-[#ff4e98]/15 border border-[#ff4e98]/30 text-[#ff4e98] font-mono text-xs flex items-center justify-center font-bold">3</span>
+            HESAP SÜREKLİLİĞİ VE FESİH DURUMU
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Hesabınızın süresiz olarak aktif kalacağına veya verilerinizin sonsuza dek korunacağına dair bir garanti sunulmamaktadır. Kural ihlali, uzun süreli hareketsizlik veya hizmetin sonlandırılması gibi durumlarda hesabınız kapatılabilir.
+          </p>
+          <p class="text-sm text-gray-300 leading-relaxed pt-1">
+            Hesabınızın feshedilmesi (yasaklanması/kapatılması) durumunda:
+          </p>
+          <ul class="space-y-2 text-sm text-gray-300 list-disc list-inside marker:text-rose-400">
+            <li>Hesabınıza tanımlı tüm verilere ve satın aldığınız <strong class="text-white">Dijital İçeriklere</strong> erişiminiz kalıcı olarak sonlandırılır.</li>
+            <li>Silinen veya erişimi kesilen ürünler için ücret iadesi talep edemezsiniz.</li>
+            <li>Tarafınıza ait olan veya sonradan oluşturacağınız diğer yan hesapların da feshedilebileceğini peşinen kabul etmiş sayılırsınız.</li>
+          </ul>
+        </section>
+
+        <!-- 4. DİJİTAL İÇERİK NEDİR VE NASIL EDİNİLİR? -->
+        <section id="madde-4" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-[#ff4e98]/15 border border-[#ff4e98]/30 text-[#ff4e98] font-mono text-xs flex items-center justify-center font-bold">4</span>
+            DİJİTAL İÇERİK NEDİR VE NASIL EDİNİLİR?
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Dijital İçerik; platform ve bağlı sunucularında yer alan VIP, Premium, kozmetik, oyun içi bakiye ve benzeri tüm dijital öğeleri kapsar. Satın alma ekranında aksi belirtilmedikçe, edinilen tüm ürünler yalnızca satın alındıkları oyun modu/sunucu için geçerlidir.
+          </p>
+          <p class="text-sm text-gray-300 leading-relaxed pt-1">
+            Dijital İçeriklere şu yöntemlerle sahip olabilirsiniz:
+          </p>
+          <ul class="space-y-2 text-sm text-gray-300 list-disc list-inside marker:text-emerald-400">
+            <li>Kredi kartı, banka kartı, ön ödemeli kartlar veya mobil ödeme yöntemleriyle mağazamızdan doğrudan satın alarak,</li>
+            <li>Platform tarafından düzenlenen resmi çekiliş ve etkinliklerden kazanarak,</li>
+            <li>Başka bir oyuncu tarafından hesabınıza hediye edilerek.</li>
+          </ul>
+        </section>
+
+        <!-- 5. ERİŞİLEBİLİRLİK VE DEĞİŞİKLİK HAKKI -->
+        <section id="madde-5" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-[#ff4e98]/15 border border-[#ff4e98]/30 text-[#ff4e98] font-mono text-xs flex items-center justify-center font-bold">5</span>
+            ERİŞİLEBİLİRLİK VE DEĞİŞİKLİK HAKKI
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Dijital İçeriklerinize her zaman kesintisiz erişim sağlamanız mümkün olmayabilir. Platform; sunucu güvenliğini, oyun içi adaleti ve eğlenceyi korumak amacıyla oyun içeriklerinin veya Dijital İçeriklerin tamamını ya da bir kısmını önceden bildirimde bulunmaksızın ve hiçbir sorumluluk üstlenmeksizin iptal etme, sınırlandırma veya değiştirme hakkını saklı tutar.
+          </p>
+        </section>
+
+        <!-- 6. DİJİTAL İÇERİKLERİN MÜLKİYETİ -->
+        <section id="madde-6" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-[#ff4e98]/15 border border-[#ff4e98]/30 text-[#ff4e98] font-mono text-xs flex items-center justify-center font-bold">6</span>
+            DİJİTAL İÇERİKLERİN MÜLKİYETİ
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Hesabınızda bulunan VIP, Premium, kozmetik ve benzeri tüm Dijital İçeriklerin mülkiyeti tamamen <strong class="text-white">Platform Yönetimine</strong> aittir. Kullanıcıların bu içerikler üzerinde herhangi bir mülkiyet hakkı bulunmamaktadır.
+          </p>
+        </section>
+
+        <!-- 7. YETKİLİ ALIMI VE DİJİTAL İÇERİK DURUMU -->
+        <section id="madde-7" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-[#ff4e98]/15 border border-[#ff4e98]/30 text-[#ff4e98] font-mono text-xs flex items-center justify-center font-bold">7</span>
+            YETKİLİ ALIMI VE DİJİTAL İÇERİK DURUMU
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Rehber veya daha üst bir yetkili kadrosuna katıldığınızda, hesabınızdaki mevcut Dijital İçerikler yetki süreniz boyunca geçerliliğini yitirir. Yetki görevinden kendi isteğinizle ayrılmanız veya yetkinizin alınması durumunda, <strong class="text-white">yetkili olmadan önce sahip olduğunuz Dijital İçerikler hesabınıza geri tanımlanmaz.</strong>
+          </p>
+        </section>
+
+        <!-- Alt Bilgi / Destek Yönlendirmesi -->
+        <div class="rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-xs font-mono text-gray-400">
+            Satış koşulları veya mağaza siparişlerinizle ilgili sorularınız için destek ekibimize ulaşabilirsiniz.
+          </div>
+          <a href="/support" class="px-5 py-2.5 rounded-xl bg-[#ff4e98]/20 hover:bg-[#ff4e98]/30 border border-[#ff4e98]/40 text-[#ff4e98] text-xs font-mono font-bold transition-all whitespace-nowrap">
+            Destek Talebi Oluştur &rarr;
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</BaseLayout>
