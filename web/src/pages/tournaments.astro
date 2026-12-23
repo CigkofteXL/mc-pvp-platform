@@ -1,0 +1,765 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+export const prerender = false;
+---
+
+<BaseLayout title="Turnuvalar & Braket Merkezi — MC PvP Platform">
+  <Fragment slot="head">
+    <style is:global>
+      .bracket-scroll::-webkit-scrollbar { height: 8px; }
+      .bracket-scroll::-webkit-scrollbar-track { background: rgba(12, 7, 23, 0.6); border-radius: 4px; }
+      .bracket-scroll::-webkit-scrollbar-thumb { background: #ff4e98; border-radius: 4px; }
+    </style>
+  </Fragment>
+
+  <main class="flex-1 w-full max-w-[2050px] mx-auto px-4 sm:px-6 py-10 relative z-10">
+
+    <!-- ===================================================================== -->
+    <!-- GÖRÜNÜM 1: TURNUVA LİSTESİ (KART VİTRİNİ) -->
+    <!-- ===================================================================== -->
+    <section id="tournaments-list-view" class="max-w-7xl mx-auto space-y-8">
+      
+      <!-- Başlık & Filtre Barı -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/[0.08] pb-8">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#ff4e98]/10 border border-[#ff4e98]/30 text-[#ff4e98] text-xs font-mono font-bold uppercase tracking-wider mb-3">
+            <span class="material-symbols-outlined text-sm">emoji_events</span>
+            Competitive Arena
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight">
+            Resmi <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#ff4e98] to-[#9b27ff]">Turnuvalar</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-gray-400 mt-2 max-w-xl">
+            1v1, 2v2, 3v3 ve 4v4 turnuvalara katıl, eşleşme ağacını (bracket) ve kayıtlı kadroları canlı takip et.
+          </p>
+        </div>
+
+        <!-- Format Filtreleri -->
+        <div class="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+          <button data-filter="all" class="tour-filter-btn px-3.5 py-2 rounded-xl bg-[#ff4e98] text-white font-bold cursor-pointer transition-all">Tümü</button>
+          <button data-filter="1" class="tour-filter-btn px-3.5 py-2 rounded-xl bg-white/5 text-gray-400 hover:text-white cursor-pointer transition-all">1v1 Solo</button>
+          <button data-filter="2" class="tour-filter-btn px-3.5 py-2 rounded-xl bg-white/5 text-gray-400 hover:text-white cursor-pointer transition-all">2v2 Duo</button>
+          <button data-filter="3" class="tour-filter-btn px-3.5 py-2 rounded-xl bg-white/5 text-gray-400 hover:text-white cursor-pointer transition-all">3v3 Trio</button>
+          <button data-filter="4" class="tour-filter-btn px-3.5 py-2 rounded-xl bg-white/5 text-gray-400 hover:text-white cursor-pointer transition-all">4v4 Squad</button>
+        </div>
+      </div>
+
+      <!-- Turnuva Kartları Grid -->
+      <div id="tournaments-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div style="background-color: #0c0717 !important;" class="col-span-full p-10 rounded-3xl border border-white/10 text-center font-mono text-xs text-gray-400">
+          Turnuvalar yükleniyor...
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- GÖRÜNÜM 2: SEÇİLİ TURNUVANIN DİNAMİK BRAKET AĞACI (4 / 8 / 16 / 32) -->
+    <!-- ===================================================================== -->
+    <section id="tournament-bracket-view" class="hidden space-y-6">
+      
+      <!-- Üst Geri Dönüş & Turnuva Özet Kartı -->
+      <div style="background-color: #0c0717 !important;" class="rounded-3xl border border-white/[0.09] p-6 sm:p-8 shadow-2xl relative overflow-hidden space-y-6">
+        <div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#ff4e98] to-transparent"></div>
+
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button id="btn-back-to-list" type="button" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer transition-all">
+                <span class="material-symbols-outlined text-sm">arrow_back</span>
+                <span>Tüm Turnuvalar</span>
+              </button>
+              <span id="brk-status-badge" class="text-[10px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full border">
+                Durum
+              </span>
+              <span id="brk-mode-badge" class="text-[10px] font-mono font-bold uppercase tracking-wider text-purple-300 bg-purple-500/10 border border-purple-500/25 px-3 py-1 rounded-full">
+                3v3
+              </span>
+              <span id="brk-slots-badge" class="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-3 py-1 rounded-full">
+                32 Slot
+              </span>
+            </div>
+
+            <h2 id="brk-title" class="text-2xl sm:text-4xl font-black text-white tracking-tight pt-1">
+              Turnuva Başlığı
+            </h2>
+            <p id="brk-desc" class="text-xs font-mono text-gray-400 max-w-2xl">
+              Turnuva açıklaması ve kuralları...
+            </p>
+          </div>
+
+          <!-- Sağ: Ödül Kutusu & Kayıt Ol Butonu -->
+          <div class="flex flex-wrap items-center gap-4 w-full lg:w-auto justify-between lg:justify-end">
+            <div class="flex items-center gap-3.5 bg-gradient-to-r from-[#ff4e98]/10 via-[#0c0717] to-purple-600/10 border border-white/10 px-5 py-3.5 rounded-2xl">
+              <div class="w-11 h-11 rounded-xl bg-[#ff4e98]/20 border border-[#ff4e98]/30 flex items-center justify-center text-[#ff4e98]">
+                <span class="material-symbols-outlined text-2xl">emoji_events</span>
+              </div>
+              <div>
+                <span class="text-[9px] font-mono uppercase tracking-widest text-gray-400 block">Ödül Havuzu</span>
+                <span id="brk-prize" class="text-2xl font-black font-mono text-white">0 ₺</span>
+              </div>
+            </div>
+
+            <button id="btn-open-register-modal" type="button" class="px-6 py-4 rounded-2xl bg-gradient-to-r from-[#ff4e98] to-[#d9196a] hover:brightness-110 text-white font-mono text-xs font-black uppercase tracking-wider shadow-lg shadow-[#ff4e98]/25 flex items-center gap-2 cursor-pointer active:scale-95 transition-all">
+              <span id="btn-register-icon" class="material-symbols-outlined text-base">person_add</span>
+              <span id="btn-register-text">Turnuvaya Kayıt Ol</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Katılan Takımlar & Oyuncu Kadroları Vitrini -->
+        <div class="pt-4 border-t border-white/5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-sm text-purple-400">groups</span>
+              Kayıtlı Takımlar & Kadrolar
+            </span>
+            <span id="brk-roster-summary" class="text-[10px] font-mono text-gray-500">0 Takım</span>
+          </div>
+          <div id="brk-rosters-grid" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- DİNAMİK BRAKET SÜTUN BAŞLIKLARI -->
+      <div class="w-full overflow-x-auto bracket-scroll pb-10">
+        <div id="bracket-headers" class="flex items-center justify-between text-center font-mono text-xs font-black uppercase tracking-widest text-gray-400 mb-5 px-3"></div>
+        <div id="bracket-canvas" class="flex items-center justify-between select-none"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- DİNAMİK TAKIM / OYUNCU KAYIT MODALI -->
+  <div id="register-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div style="background-color: #0c0717 !important;" class="w-full max-w-lg rounded-3xl border border-white/15 p-6 sm:p-8 shadow-2xl space-y-5 relative">
+      <div class="flex items-center justify-between border-b border-white/10 pb-4">
+        <div>
+          <span id="reg-modal-badge" class="text-[10px] font-mono font-bold text-[#ff4e98] uppercase">Turnuva Kaydı</span>
+          <h3 id="reg-modal-title" class="text-lg font-black text-white mt-0.5">Takım Kayıt Formu</h3>
+        </div>
+        <button id="btn-close-register-modal" type="button" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white flex items-center justify-center cursor-pointer">
+          <span class="material-symbols-outlined text-base">close</span>
+        </button>
+      </div>
+
+      <div id="reg-alert" class="hidden p-3.5 rounded-xl text-xs font-mono border"></div>
+
+      <form id="tournament-register-form" class="space-y-4 font-mono text-xs">
+        <div id="reg-team-name-wrapper">
+          <label class="block text-gray-300 font-bold mb-1.5">Takım Adı</label>
+          <input id="reg-team-name" type="text" placeholder="Örn: KUZEY KURTLARI" class="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#ff4e98]" />
+        </div>
+
+        <div>
+          <label class="block text-gray-300 font-bold mb-1.5">Kadro Oyuncu Nickleri (Minecraft)</label>
+          <div id="reg-members-inputs" class="space-y-2.5"></div>
+        </div>
+
+        <p class="text-[11px] text-gray-400 leading-relaxed">
+          Eksik takım sayılarında sistem otomatik olarak kura ile bazı takımları <strong>Bay (BYE)</strong> geçirerek bir üst tura yerleştirir.
+        </p>
+
+        <button id="reg-submit-btn" type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#ff4e98] to-[#d9196a] hover:brightness-110 text-white font-bold uppercase tracking-wider cursor-pointer shadow-lg shadow-[#ff4e98]/25">
+          Kaydı Tamamla & Gönder
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    import { apiFetch, escapeHtml, getToken } from '../lib/api';
+
+    interface Participant {
+      name: string;
+      members: string[];
+      score?: number | string;
+      isWinner?: boolean;
+      isBye?: boolean;
+    }
+
+    interface MatchSlot {
+      id: string;
+      t1: Participant | null;
+      t2: Participant | null;
+    }
+
+    interface TournamentData {
+      id: string;
+      title: string;
+      description: string;
+      prizePool: string;
+      sponsor: string;
+      modeLabel: string;
+      teamSize: 1 | 2 | 3 | 4;
+      bracketSize: 4 | 8 | 16 | 32;
+      registeredCount: number;
+      status: 'Kayıtlar Açık' | 'Devam Ediyor' | 'Tamamlandı' | string;
+      date: string;
+      participants: Participant[];
+      customRounds?: {
+        left: MatchSlot[][];
+        right: MatchSlot[][];
+        grandFinal: MatchSlot;
+      };
+    }
+
+    function buildDynamicBracket(tournament: TournamentData) {
+      if (tournament.customRounds) return tournament.customRounds;
+
+      const validSizes = [4, 8, 16, 32];
+      const B = validSizes.includes(tournament.bracketSize) ? tournament.bracketSize : 16;
+      const teams = [...tournament.participants];
+      const N = teams.length;
+
+      const totalR1Matches = B / 2;
+      const r1Matches: MatchSlot[] = [];
+      const matchesWithTwoTeams = Math.max(0, N - totalR1Matches);
+
+      let teamIdx = 0;
+      for (let m = 0; m < totalR1Matches; m++) {
+        const sidePrefix = m < totalR1Matches / 2 ? 'L' : 'R';
+        const matchNum = (m % (totalR1Matches / 2)) + 1;
+
+        if (m < matchesWithTwoTeams) {
+          const teamA = teams[teamIdx++] || null;
+          const teamB = teams[teamIdx++] || null;
+          r1Matches.push({
+            id: `${sidePrefix}-R1-${matchNum}`,
+            t1: teamA,
+            t2: teamB
+          });
+        } else if (teamIdx < N) {
+          const luckyTeam = { ...teams[teamIdx++], score: 'W', isWinner: true };
+          r1Matches.push({
+            id: `${sidePrefix}-R1-${matchNum}`,
+            t1: luckyTeam,
+            t2: { name: 'BAY GEÇTİ', members: [], isBye: true }
+          });
+        } else {
+          r1Matches.push({
+            id: `${sidePrefix}-R1-${matchNum}`,
+            t1: { name: 'Bekleniyor...', members: [] },
+            t2: { name: 'Bekleniyor...', members: [] }
+          });
+        }
+      }
+
+      const half = totalR1Matches / 2;
+      const leftR1 = r1Matches.slice(0, half);
+      const rightR1 = r1Matches.slice(half);
+
+      const generateNextRounds = (firstRound: MatchSlot[], side: 'L' | 'R'): MatchSlot[][] => {
+        const rounds: MatchSlot[][] = [firstRound];
+        let current = firstRound;
+        let roundIndex = 2;
+
+        while (current.length > 1) {
+          const nextRound: MatchSlot[] = [];
+          for (let i = 0; i < current.length; i += 2) {
+            const m1 = current[i];
+            const m2 = current[i + 1];
+
+            const winner1 = m1?.t1?.isWinner ? { ...m1.t1, score: '-', isWinner: false }
+                          : m1?.t2?.isWinner ? { ...m1.t2, score: '-', isWinner: false }
+                          : { name: 'Galip Bekleniyor', members: [] };
+
+            const winner2 = m2?.t1?.isWinner ? { ...m2.t1, score: '-', isWinner: false }
+                          : m2?.t2?.isWinner ? { ...m2.t2, score: '-', isWinner: false }
+                          : { name: 'Galip Bekleniyor', members: [] };
+
+            nextRound.push({
+              id: `${side}-R${roundIndex}-${nextRound.length + 1}`,
+              t1: winner1,
+              t2: winner2
+            });
+          }
+          rounds.push(nextRound);
+          current = nextRound;
+          roundIndex++;
+        }
+        return rounds;
+      };
+
+      const leftRounds = generateNextRounds(leftR1, 'L');
+      const rightRounds = generateNextRounds(rightR1, 'R');
+
+      const leftFinalist = leftRounds[leftRounds.length - 1][0];
+      const rightFinalist = rightRounds[rightRounds.length - 1][0];
+
+      const f1 = leftFinalist?.t1?.isWinner ? leftFinalist.t1 : leftFinalist?.t2?.isWinner ? leftFinalist.t2 : { name: 'Sol Kanat Şampiyonu', members: [], score: '-' };
+      const f2 = rightFinalist?.t1?.isWinner ? rightFinalist.t1 : rightFinalist?.t2?.isWinner ? rightFinalist.t2 : { name: 'Sağ Kanat Şampiyonu', members: [], score: '-' };
+
+      return {
+        left: leftRounds,
+        right: rightRounds,
+        grandFinal: { id: 'GRAND-FINAL', t1: f1, t2: f2 }
+      };
+    }
+
+    let allTournaments: TournamentData[] = [];
+    let activeTournament: TournamentData | null = null;
+    let loadError = false;
+
+    const gridEl = document.getElementById('tournaments-grid');
+
+    async function loadTournaments() {
+      loadError = false;
+      try {
+        const res = await apiFetch('/api/tournaments', {}, { redirectOn401: false });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        allTournaments = Array.isArray(data) ? data : [];
+      } catch {
+        allTournaments = [];
+        loadError = true;
+      }
+      renderTournamentCards('all');
+    }
+
+    function renderTournamentCards(filterSize: string) {
+      if (!gridEl) return;
+
+      if (loadError) {
+        gridEl.innerHTML = `
+          <div style="background-color: #0c0717 !important;" class="col-span-full p-10 rounded-3xl border border-rose-500/25 text-center font-mono text-xs text-rose-300 space-y-2">
+            <span class="material-symbols-outlined text-3xl text-rose-400">cloud_off</span>
+            <p class="font-bold text-white">Turnuva sunucusuna şu an ulaşılamıyor.</p>
+            <p class="text-gray-400">Lütfen birkaç saniye sonra sayfayı yenileyin.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const list = filterSize === 'all'
+        ? allTournaments
+        : allTournaments.filter(t => String(t.teamSize) === filterSize);
+
+      if (list.length === 0) {
+        gridEl.innerHTML = `
+          <div style="background-color: #0c0717 !important;" class="col-span-full p-10 rounded-3xl border border-white/10 text-center font-mono text-xs text-gray-400 space-y-2">
+            <span class="material-symbols-outlined text-3xl text-gray-600">emoji_events</span>
+            <p class="font-bold text-white">Aktif Turnuva Bulunmuyor</p>
+            <p>Yeni resmi turnuvalar açıldığında burada listelenecektir.</p>
+          </div>
+        `;
+        return;
+      }
+
+      gridEl.innerHTML = list.map(t => {
+        const isFull = t.participants.length >= t.bracketSize;
+        const isCompleted = t.status === 'Tamamlandı';
+
+        const displayStatus = isFull && !isCompleted ? 'Kontenjan Dolu' : t.status;
+        const statusClass = isFull || isCompleted
+          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+          : t.status === 'Kayıtlar Açık'
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : 'bg-[#ff4e98]/15 text-[#ff4e98] border-[#ff4e98]/30';
+
+        const byeCount = Math.max(0, t.bracketSize - t.participants.length);
+
+        return `
+          <article data-tour-id="${escapeHtml(t.id)}" style="background-color: #0c0717 !important;" class="tour-card rounded-3xl border border-white/[0.08] hover:border-[#ff4e98]/50 p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 shadow-xl cursor-pointer group">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4 font-mono text-[10px]">
+                <span class="px-2.5 py-1 rounded-full font-bold uppercase border ${statusClass}">
+                  ${escapeHtml(displayStatus)}
+                </span>
+                <span class="px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 font-bold">
+                  ${escapeHtml(t.modeLabel)} • ${t.bracketSize} Slot
+                </span>
+              </div>
+
+              <h3 class="text-xl font-black text-white group-hover:text-[#ff4e98] transition-colors mb-2">
+                ${escapeHtml(t.title)}
+              </h3>
+              <p class="text-xs text-gray-400 leading-relaxed mb-5">
+                ${escapeHtml(t.description)}
+              </p>
+            </div>
+
+            <div class="space-y-4 pt-4 border-t border-white/5 font-mono text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400">Ödül Havuzu:</span>
+                <strong class="text-emerald-400 text-sm">${escapeHtml(t.prizePool)}</strong>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400">Katılımcı / Kapasite:</span>
+                <span class="text-white font-bold">
+                  ${t.participants.length} / ${t.bracketSize}
+                  ${isFull
+                    ? `<span class="text-[10px] text-rose-400 font-black ml-1">(DOLU)</span>`
+                    : `<span class="text-[10px] text-amber-300 ml-1">(${byeCount} Boş Slot)</span>`
+                  }
+                </span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-gray-500">
+                <span>${escapeHtml(t.date)}</span>
+                <span class="text-[#ff4e98] font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                  Braketi & Kadroları Gör &rarr;
+                </span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.tour-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const id = card.getAttribute('data-tour-id');
+          const found = allTournaments.find(x => x.id === id);
+          if (found) openBracketView(found);
+        });
+      });
+    }
+
+    function renderParticipantRow(p: Participant | null, teamSize: number, accent: 'pink' | 'purple' | 'amber', isTopRow: boolean) {
+      const borderClass = isTopRow ? 'border-b border-white/5' : '';
+      if (!p || p.isBye) {
+        return `
+          <div class="flex items-center justify-between px-3 py-1.5 ${borderClass} text-gray-500 bg-black/20">
+            <div class="text-[10px] font-mono italic flex items-center gap-1">
+              <span class="material-symbols-outlined text-xs text-amber-400">fast_forward</span>
+              <span class="text-amber-300/80">BAY GEÇTİ (Otomatik Tur)</span>
+            </div>
+            <span class="font-mono text-[10px] text-gray-600">BYE</span>
+          </div>
+        `;
+      }
+
+      const winBg = accent === 'pink' ? 'bg-[#ff4e98]/15' : accent === 'purple' ? 'bg-purple-500/15' : 'bg-amber-500/15';
+      const winText = accent === 'pink' ? 'text-[#ff4e98]' : accent === 'purple' ? 'text-purple-300' : 'text-amber-400';
+
+      const avatars = (p.members && p.members.length > 0 ? p.members : [p.name]).slice(0, teamSize);
+      const avatarsHtml = avatars.map(nick => `
+        <img 
+          src="https://mc-heads.net/avatar/${encodeURIComponent(nick)}/18" 
+          alt="${escapeHtml(nick)}" 
+          title="${escapeHtml(nick)}"
+          class="w-4 h-4 rounded-sm border border-white/15 bg-black/60"
+          onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/18'"
+        />
+      `).join('');
+
+      return `
+        <div class="flex items-center justify-between px-3 py-1.5 ${borderClass} ${p.isWinner ? `${winBg} text-white font-bold` : 'text-gray-400'}">
+          <div class="flex items-center gap-2 truncate" title="Oyuncular: ${escapeHtml((p.members || []).join(', '))}">
+            <div class="flex -space-x-1 flex-shrink-0">${avatarsHtml}</div>
+            <span class="truncate font-mono text-[11px]">${escapeHtml(p.name)}</span>
+          </div>
+          <span class="font-mono text-xs font-black ${p.isWinner ? winText : 'text-gray-500'}">${escapeHtml(p.score ?? '-')}</span>
+        </div>
+      `;
+    }
+
+    function openBracketView(tournament: TournamentData) {
+      activeTournament = tournament;
+      document.getElementById('tournaments-list-view')?.classList.add('hidden');
+      document.getElementById('tournament-bracket-view')?.classList.remove('hidden');
+
+      const isFull = tournament.participants.length >= tournament.bracketSize;
+      const isCompleted = tournament.status === 'Tamamlandı';
+
+      const titleEl = document.getElementById('brk-title');
+      const descEl = document.getElementById('brk-desc');
+      const prizeEl = document.getElementById('brk-prize');
+      const modeBadge = document.getElementById('brk-mode-badge');
+      const slotsBadge = document.getElementById('brk-slots-badge');
+      const statusBadge = document.getElementById('brk-status-badge');
+
+      const regBtn = document.getElementById('btn-open-register-modal') as HTMLButtonElement;
+      const regBtnText = document.getElementById('btn-register-text');
+      const regBtnIcon = document.getElementById('btn-register-icon');
+
+      if (regBtn && regBtnText && regBtnIcon) {
+        if (isFull || isCompleted) {
+          regBtn.disabled = true;
+          regBtn.className = 'px-6 py-4 rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-300 font-mono text-xs font-black uppercase tracking-wider flex items-center gap-2 cursor-not-allowed opacity-90';
+          regBtnIcon.textContent = 'lock';
+          regBtnText.textContent = isCompleted ? 'Turnuva Tamamlandı' : `Kontenjan Dolu (${tournament.participants.length}/${tournament.bracketSize})`;
+        } else {
+          regBtn.disabled = false;
+          regBtn.className = 'px-6 py-4 rounded-2xl bg-gradient-to-r from-[#ff4e98] to-[#d9196a] hover:brightness-110 text-white font-mono text-xs font-black uppercase tracking-wider shadow-lg shadow-[#ff4e98]/25 flex items-center gap-2 cursor-pointer active:scale-95 transition-all';
+          regBtnIcon.textContent = 'person_add';
+          regBtnText.textContent = 'Turnuvaya Kayıt Ol';
+        }
+      }
+
+      if (titleEl) titleEl.textContent = tournament.title;
+      if (descEl) descEl.textContent = `${tournament.description} • Sponsor: ${tournament.sponsor}`;
+      if (prizeEl) prizeEl.textContent = tournament.prizePool;
+      if (modeBadge) modeBadge.textContent = tournament.modeLabel;
+      if (slotsBadge) slotsBadge.textContent = `${tournament.participants.length} / ${tournament.bracketSize} Kayıtlı`;
+      if (statusBadge) {
+        statusBadge.textContent = isFull && !isCompleted ? 'Kontenjan Dolu' : tournament.status;
+        statusBadge.className = `text-[10px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${
+          isFull || isCompleted
+            ? 'text-rose-300 border-rose-500/40 bg-rose-500/10'
+            : tournament.status === 'Kayıtlar Açık'
+            ? 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10'
+            : 'text-[#ff4e98] border-[#ff4e98]/40 bg-[#ff4e98]/10'
+        }`;
+      }
+
+      const rosterSummary = document.getElementById('brk-roster-summary');
+      const rostersGrid = document.getElementById('brk-rosters-grid');
+      if (rosterSummary) {
+        rosterSummary.textContent = `${tournament.participants.length} / ${tournament.bracketSize} Takım Kayıtlı`;
+      }
+      if (rostersGrid) {
+        if (tournament.participants.length === 0) {
+          rostersGrid.innerHTML = `<span class="text-xs font-mono text-gray-500">Henüz kayıtlı takım bulunmuyor. İlk kaydı sen oluştur!</span>`;
+        } else {
+          rostersGrid.innerHTML = tournament.participants.map((p, i) => `
+            <div class="px-3 py-1.5 rounded-xl bg-black/50 border border-white/10 font-mono text-[11px] flex items-center gap-2">
+              <span class="text-gray-500 font-bold">#${i + 1}</span>
+              <strong class="text-white">${escapeHtml(p.name)}</strong>
+              ${p.members && p.members.length > 0 && tournament.teamSize > 1
+                ? `<span class="text-[10px] text-purple-300">(${escapeHtml(p.members.join(', '))})</span>`
+                : ''}
+            </div>
+          `).join('');
+        }
+      }
+
+      const bracket = buildDynamicBracket(tournament);
+      const headersEl = document.getElementById('bracket-headers');
+      const canvasEl = document.getElementById('bracket-canvas');
+      if (!headersEl || !canvasEl) return;
+
+      const roundNamesByCount: Record<number, string[]> = {
+        1: ['Yarı Final'],
+        2: ['Çeyrek Final', 'Yarı Final'],
+        3: ['1. Tur (Son 16)', 'Çeyrek Final', 'Yarı Final'],
+        4: ['1. Tur (32)', '2. Tur (Son 16)', 'Çeyrek Final', 'Yarı Final']
+      };
+      const leftRoundNames = roundNamesByCount[bracket.left.length] || ['Eleme Turu'];
+      const rightRoundNames = [...leftRoundNames].reverse();
+
+      const minWidthPx = bracket.left.length >= 4 ? 1750 : bracket.left.length === 3 ? 1350 : 980;
+      const heightPx = bracket.left.length >= 4 ? 920 : bracket.left.length === 3 ? 540 : 340;
+
+      headersEl.style.minWidth = `${minWidthPx}px`;
+      canvasEl.style.minWidth = `${minWidthPx}px`;
+      canvasEl.style.height = `${heightPx}px`;
+
+      headersEl.innerHTML = `
+        ${leftRoundNames.map(n => `<div class="w-52 text-purple-300">${n}</div><div class="w-8"></div>`).join('')}
+        <div class="w-64 text-amber-300 font-extrabold tracking-[0.2em]">★ GRAND FINALS ★</div>
+        ${rightRoundNames.map(n => `<div class="w-8"></div><div class="w-52 text-purple-300">${n}</div>`).join('')}
+      `;
+
+      const leftHtml = bracket.left.map((roundMatches, rIdx) => {
+        const isLastLeft = rIdx === bracket.left.length - 1;
+        const accent = isLastLeft ? 'pink' : 'purple';
+        const cards = roundMatches.map(m => `
+          <div style="background-color: #0c0717 !important;" class="w-full border ${isLastLeft ? 'border-[#ff4e98]/50' : 'border-white/10'} rounded-xl shadow-lg overflow-hidden text-xs">
+            ${renderParticipantRow(m.t1, tournament.teamSize, accent, true)}
+            ${renderParticipantRow(m.t2, tournament.teamSize, accent, false)}
+          </div>
+        `).join('');
+
+        const connectorCount = Math.max(1, roundMatches.length / 2);
+        const connectorHeight = Math.floor(heightPx / (roundMatches.length || 1));
+        const connectors = isLastLeft
+          ? `<div class="w-10 h-full flex items-center"><div class="w-full h-[2px] bg-[#ff4e98]"></div></div>`
+          : `<div class="w-8 h-full flex flex-col justify-around pointer-events-none">
+              ${Array.from({ length: connectorCount }).map(() => `
+                <div style="height: ${connectorHeight}px" class="w-full flex items-center">
+                  <div class="w-1/2 h-full border-r-2 border-t-2 border-b-2 border-purple-500/35 rounded-r-lg"></div>
+                  <div class="w-1/2 h-[2px] bg-purple-500/35"></div>
+                </div>
+              `).join('')}
+            </div>`;
+
+        return `<div class="w-52 h-full flex flex-col justify-around">${cards}</div>${connectors}`;
+      }).join('');
+
+      const rightReversed = [...bracket.right].reverse();
+      const rightHtml = rightReversed.map((roundMatches, rIdx) => {
+        const isFirstRight = rIdx === 0;
+        const accent = isFirstRight ? 'pink' : 'purple';
+        const cards = roundMatches.map(m => `
+          <div style="background-color: #0c0717 !important;" class="w-full border ${isFirstRight ? 'border-[#ff4e98]/50' : 'border-white/10'} rounded-xl shadow-lg overflow-hidden text-xs">
+            ${renderParticipantRow(m.t1, tournament.teamSize, accent, true)}
+            ${renderParticipantRow(m.t2, tournament.teamSize, accent, false)}
+          </div>
+        `).join('');
+
+        const connectorCount = Math.max(1, roundMatches.length);
+        const connectorHeight = Math.floor(heightPx / (roundMatches.length * 2 || 1));
+        const leftConnector = isFirstRight
+          ? `<div class="w-10 h-full flex items-center"><div class="w-full h-[2px] bg-[#ff4e98]"></div></div>`
+          : `<div class="w-8 h-full flex flex-col justify-around pointer-events-none">
+              ${Array.from({ length: connectorCount }).map(() => `
+                <div style="height: ${connectorHeight}px" class="w-full flex items-center">
+                  <div class="w-1/2 h-[2px] bg-purple-500/35"></div>
+                  <div class="w-1/2 h-full border-l-2 border-t-2 border-b-2 border-purple-500/35 rounded-l-lg"></div>
+                </div>
+              `).join('')}
+            </div>`;
+
+        return `${leftConnector}<div class="w-52 h-full flex flex-col justify-around">${cards}</div>`;
+      }).join('');
+
+      const champName = bracket.grandFinal.t1?.isWinner
+        ? bracket.grandFinal.t1.name
+        : bracket.grandFinal.t2?.isWinner
+        ? bracket.grandFinal.t2.name
+        : 'CHAMPION';
+
+      const centerHtml = `
+        <div class="w-64 h-full flex flex-col items-center justify-center gap-6 px-1">
+          <div style="background-color: #0c0717 !important;" class="w-full py-5 px-4 rounded-2xl border-2 border-amber-500/40 bg-gradient-to-b from-amber-500/10 via-transparent to-black/60 shadow-[0_0_35px_rgba(245,158,11,0.25)] flex items-center justify-center gap-3.5">
+            <div class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 flex-shrink-0">
+              <span class="material-symbols-outlined text-3xl">emoji_events</span>
+            </div>
+            <div class="flex flex-col text-left min-w-0">
+              <span class="font-black text-xl text-white tracking-wider leading-none truncate" title="${escapeHtml(champName)}">${escapeHtml(champName)}</span>
+              <span class="text-[10px] font-mono uppercase tracking-widest text-amber-400 font-bold mt-1.5">${escapeHtml(tournament.prizePool)} ÖDÜL</span>
+            </div>
+          </div>
+
+          <div style="background-color: #0c0717 !important;" class="w-full border-2 border-[#ff4e98] rounded-2xl overflow-hidden shadow-[0_0_30px_rgba(255,78,152,0.3)] text-xs">
+            <div class="bg-[#ff4e98]/20 border-b border-[#ff4e98]/30 py-1.5 text-center font-mono text-[10px] font-black text-[#ff4e98] tracking-widest">
+              ★ GRAND FINALS (${escapeHtml(tournament.modeLabel)}) ★
+            </div>
+            ${renderParticipantRow(bracket.grandFinal.t1, tournament.teamSize, 'amber', true)}
+            ${renderParticipantRow(bracket.grandFinal.t2, tournament.teamSize, 'amber', false)}
+          </div>
+        </div>
+      `;
+
+      canvasEl.innerHTML = leftHtml + centerHtml + rightHtml;
+    }
+
+    document.getElementById('btn-back-to-list')?.addEventListener('click', () => {
+      document.getElementById('tournament-bracket-view')?.classList.add('hidden');
+      document.getElementById('tournaments-list-view')?.classList.remove('hidden');
+      renderTournamentCards('all');
+    });
+
+    document.querySelectorAll('.tour-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const f = btn.getAttribute('data-filter') || 'all';
+        document.querySelectorAll('.tour-filter-btn').forEach(b => {
+          b.classList.remove('bg-[#ff4e98]', 'text-white');
+          b.classList.add('bg-white/5', 'text-gray-400');
+        });
+        btn.classList.add('bg-[#ff4e98]', 'text-white');
+        btn.classList.remove('bg-white/5', 'text-gray-400');
+        renderTournamentCards(f);
+      });
+    });
+
+    const regModal = document.getElementById('register-modal');
+    const regMembersBox = document.getElementById('reg-members-inputs');
+    const regTeamWrapper = document.getElementById('reg-team-name-wrapper');
+    const regTeamInput = document.getElementById('reg-team-name') as HTMLInputElement;
+    const regAlert = document.getElementById('reg-alert');
+    const regSubmitBtn = document.getElementById('reg-submit-btn') as HTMLButtonElement;
+
+    const showRegAlert = (msg: string) => {
+      if (!regAlert) return;
+      regAlert.textContent = msg;
+      regAlert.className = 'block p-3.5 rounded-xl text-xs font-mono border border-rose-500/40 bg-rose-500/10 text-rose-300';
+    };
+
+    document.getElementById('btn-open-register-modal')?.addEventListener('click', () => {
+      if (!activeTournament || !regMembersBox) return;
+
+      if (activeTournament.participants.length >= activeTournament.bracketSize || activeTournament.status === 'Tamamlandı') {
+        return;
+      }
+
+      if (!getToken()) {
+        window.location.href = '/login';
+        return;
+      }
+
+      regModal?.classList.remove('hidden');
+      regAlert?.classList.add('hidden');
+
+      const badge = document.getElementById('reg-modal-badge');
+      const title = document.getElementById('reg-modal-title');
+      if (badge) badge.textContent = `${activeTournament.modeLabel} • ${activeTournament.participants.length}/${activeTournament.bracketSize} Slot`;
+      if (title) title.textContent = activeTournament.title;
+
+      if (activeTournament.teamSize === 1) {
+        regTeamWrapper?.classList.add('hidden');
+      } else {
+        regTeamWrapper?.classList.remove('hidden');
+      }
+
+      regMembersBox.innerHTML = Array.from({ length: activeTournament.teamSize }).map((_, idx) => `
+        <input 
+          type="text" 
+          required 
+          data-member-idx="${idx}"
+          placeholder="${idx === 0 ? '1. Oyuncu (Takım Kaptanı Nick)' : `${idx + 1}. Oyuncu Minecraft Nick`}" 
+          class="reg-member-input w-full bg-black/60 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#ff4e98]"
+        />
+      `).join('');
+    });
+
+    document.getElementById('btn-close-register-modal')?.addEventListener('click', () => {
+      regModal?.classList.add('hidden');
+    });
+
+    document.getElementById('tournament-register-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeTournament) return;
+
+      if (activeTournament.participants.length >= activeTournament.bracketSize) {
+        showRegAlert('Turnuva kontenjanı dolmuştur! Yeni kayıt alınamıyor.');
+        return;
+      }
+
+      const memberInputs = Array.from(document.querySelectorAll('.reg-member-input')) as HTMLInputElement[];
+      const members = memberInputs.map(i => i.value.trim()).filter(Boolean);
+      const teamName = activeTournament.teamSize === 1
+        ? members[0]
+        : (regTeamInput?.value.trim() || `${members[0]} Team`).toUpperCase();
+
+      if (members.length < activeTournament.teamSize) return;
+
+      const alreadyExists = activeTournament.participants.some(
+        p => p.name.toLowerCase() === teamName.toLowerCase()
+      );
+      if (alreadyExists) {
+        showRegAlert('Bu takım veya oyuncu adı zaten bu turnuvaya kayıtlı!');
+        return;
+      }
+
+      const newParticipant: Participant = { name: teamName, members, score: '-' };
+      if (regSubmitBtn) regSubmitBtn.disabled = true;
+
+      try {
+        const res = await apiFetch(`/api/tournaments/${encodeURIComponent(activeTournament.id)}/register`, {
+          method: 'POST',
+          body: JSON.stringify(newParticipant)
+        }, { json: true });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({ message: 'Kayıt başarısız oldu.' }));
+          showRegAlert(errData.message || 'Kayıt başarısız oldu.');
+          if (regSubmitBtn) regSubmitBtn.disabled = false;
+          return;
+        }
+
+        activeTournament.participants.push(newParticipant);
+        activeTournament.registeredCount = activeTournament.participants.length;
+        regModal?.classList.add('hidden');
+        openBracketView(activeTournament);
+      } catch {
+        showRegAlert('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
+      } finally {
+        if (regSubmitBtn) regSubmitBtn.disabled = false;
+      }
+    });
+
+    loadTournaments();
+  </script>
+</BaseLayout>
