@@ -1,0 +1,119 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+// Örnek Yetkili Kadrosu
+const staffTeam = [
+  {
+    username: 'PlayerOne',
+    role: 'Kurucu',
+    roleBadge: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+    note: 'Topluluk & Yönetim'
+  },
+  {
+    username: 'CigkofteXL',
+    role: 'Koordinatör & Dev',
+    roleBadge: 'border-[#ff4e98]/40 bg-[#ff4e98]/10 text-[#ff4e98]',
+    note: 'Sistem & Operasyon'
+  },
+  {
+    username: 'SecurityMod',
+    role: 'Yönetici & Güvenlik',
+    roleBadge: 'border-red-500/40 bg-red-500/10 text-red-400',
+    note: 'Anti-Cheat & Denetim'
+  },
+  {
+    username: 'SupportLead',
+    role: 'Yetkili & Destek',
+    roleBadge: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300',
+    note: 'Lobi & Organizasyon'
+  }
+];
+---
+
+<BaseLayout title="404 — Boşluğa Düştün | MC PvP Platform">
+  <!-- 404 Gövde -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 flex flex-col items-center justify-center text-center">
+    
+    <!-- Üst Başlık & Hata Mesajı -->
+    <div class="max-w-xl mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-mono font-bold uppercase tracking-wider mb-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
+        Hata: Boyut Dışına Çıktın (Void)
+      </div>
+
+      <h1 class="text-6xl sm:text-8xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white via-gray-200 to-gray-700 tracking-tight select-none">
+        404
+      </h1>
+
+      <p class="text-base sm:text-lg font-bold text-white mt-1">
+        Bu koordinatlarda hiçbir blok veya lobi bulunamadı.
+      </p>
+
+      <p class="text-xs text-gray-400 mt-1 max-w-md mx-auto leading-relaxed">
+        Girmeye çalıştığın sayfa silinmiş veya rota yanlış olabilir.
+      </p>
+
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <a 
+          href="/" 
+          class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#ff4e98] to-[#e01e74] hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider transition-all shadow-md shadow-[#ff4e98]/25 active:scale-95 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm">home</span>
+          <span>Ana Sayfaya Dön</span>
+        </a>
+        <a 
+          href="/support" 
+          class="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold tracking-wider transition-all active:scale-95 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm">support_agent</span>
+          <span>Destek Bildir</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- YAN YANA TEK SIRALI YETKİLİ ŞERİDİ -->
+    <div class="w-full">
+      <div class="flex items-center justify-between pb-2.5 border-b border-white/5 mb-4 text-left">
+        <div>
+          <span class="text-[10px] font-mono text-[#ff4e98] font-bold uppercase tracking-wider">MC PvP Platform</span>
+          <h2 class="text-sm font-black text-white">Yönetim Ekibi</h2>
+        </div>
+        <span class="text-[11px] font-mono text-gray-500">Profili Aç &rarr;</span>
+      </div>
+
+      <div class="flex flex-nowrap gap-3 sm:gap-4 overflow-x-auto pb-2 scrollbar-none">
+        {staffTeam.map((staff) => (
+          <a 
+            href={`/profile/${encodeURIComponent(staff.username)}`}
+            class="group flex-1 min-w-[210px] sm:min-w-0 rounded-2xl border border-white/[0.08] hover:border-[#ff4e98]/40 bg-[#0c0717]/80 hover:bg-[#0c0717] p-3 transition-all duration-300 flex items-center gap-3 overflow-hidden shadow-lg backdrop-blur-xl hover:-translate-y-1 text-left">
+            
+            <!-- Karakter Görseli (Solda) -->
+            <div class="relative w-12 sm:w-14 h-20 flex-shrink-0 flex items-center justify-center">
+              <img 
+                src={`https://visage.surgeplay.com/full/140/${staff.username}`}
+                alt={staff.username}
+                class="h-full w-auto object-contain filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.7)] group-hover:scale-110 transition-transform duration-300 select-none"
+                onerror={`this.onerror=null; this.src='https://mc-heads.net/body/${staff.username}/right';`}
+              />
+            </div>
+
+            <!-- Bilgiler (Sağda) -->
+            <div class="flex-1 min-w-0">
+              <span class={`inline-block text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-md border mb-1 ${staff.roleBadge}`}>
+                {staff.role}
+              </span>
+
+              <h3 class="text-xs sm:text-sm font-black text-white group-hover:text-[#ff4e98] transition-colors truncate flex items-center gap-1">
+                <span>{staff.username}</span>
+                <span class="material-symbols-outlined text-[10px] text-gray-500 group-hover:text-[#ff4e98] flex-shrink-0">arrow_outward</span>
+              </h3>
+
+              <span class="text-[10px] font-mono text-gray-400 truncate block mt-0.5">
+                {staff.note}
+              </span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+
+  </main>
+</BaseLayout>
