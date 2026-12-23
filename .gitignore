@@ -1,0 +1,28 @@
+# .NET / C#
+bin/
+obj/
+*.user
+*.suo
+*.db
+*.db-shm
+*.db-wal
+.vs/
+
+# Secrets & local config (keep *.example.json tracked)
+appsettings.Production.json
+appsettings.Local.json
+.env
+.env.*
+!.env.example
+
+# Node / Astro
+node_modules/
+dist/
+.astro/
+.output/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
