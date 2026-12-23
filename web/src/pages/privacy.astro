@@ -1,0 +1,192 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Gizlilik Politikası — MC PvP Platform"
+  selectionClass="selection:bg-cyan-500 selection:text-black"
+  ambientPreset="cyan"
+>
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-10 relative z-10">
+
+    <!-- Sayfalar Arası Geçiş Çubuğu -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6 p-3 rounded-2xl bg-[#0c0717] border border-white/[0.08]">
+      <div class="flex items-center gap-2 text-xs font-mono text-gray-400 px-2">
+        <span class="material-symbols-outlined text-cyan-400 text-base">gavel</span>
+        <span>Yasal Belgeler & Politikalar</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/sales-policy" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-mono font-bold flex items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-sm text-[#ff4e98]">receipt_long</span> Satış Politikası
+        </a>
+        <a href="/privacy" class="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-mono font-bold flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm">verified_user</span> Gizlilik Politikası
+        </a>
+      </div>
+    </div>
+
+    <!-- Üst Başlık Kartı -->
+    <div class="rounded-3xl bg-[#0c0717] border border-cyan-500/25 p-6 sm:p-8 mb-8 shadow-2xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono font-bold uppercase tracking-wider mb-3">
+            <span class="material-symbols-outlined text-xs">shield_lock</span>
+            Veri Güvenliği & KVKK
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight">GİZLİLİK POLİTİKASI</h1>
+          <p class="text-sm text-gray-300 mt-3 max-w-3xl leading-relaxed">
+            İşbu Gizlilik Politikası; internet sitemiz, mağazamız, Discord sunucumuz ve oyun sunucularımız (<strong class="text-white">Platform Hizmetleri</strong>) üzerinden sunduğumuz hizmetleri kullanımınız esnasında hangi verilerinizin toplandığını, nasıl işlendiğini ve korunduğunu açıklamaktadır.
+          </p>
+        </div>
+        <div class="text-left sm:text-right font-mono text-xs flex-shrink-0">
+          <span class="text-[10px] text-gray-500 uppercase block">Son Güncelleme</span>
+          <span class="text-white font-bold">28 Kasım 2026</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+
+      <!-- Sol İçindekiler Menüsü -->
+      <aside class="lg:col-span-1 lg:sticky lg:top-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-4 shadow-xl space-y-1 font-mono text-xs">
+        <span class="px-3 text-[10px] uppercase tracking-widest text-gray-500 block mb-2">İçindekiler</span>
+        <a href="#gizlilik-1" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">1. Toplanan Veriler</a>
+        <a href="#gizlilik-2" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">2. Toplama Yöntemleri</a>
+        <a href="#gizlilik-3" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">3. İşleme Amaçları & Denetim</a>
+        <a href="#gizlilik-4" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">4. Üçüncü Taraflarla Paylaşım</a>
+        <a href="#gizlilik-5" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">5. Güvenlik & Saklama Süresi</a>
+        <a href="#gizlilik-6" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">6. Kullanıcı Hakları (KVKK)</a>
+        <a href="#gizlilik-7" class="block px-3 py-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/5 transition-all">7. Politika Değişiklikleri</a>
+      </aside>
+
+      <!-- Sağ İçerik Maddeleri -->
+      <div class="lg:col-span-3 space-y-5">
+
+        <!-- 1. TOPLANAN VERİLER -->
+        <section id="gizlilik-1" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-5">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs flex items-center justify-center font-bold">1</span>
+            TOPLANAN VERİLER
+          </h2>
+
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold text-cyan-300 font-mono">1.1. Kullanıcı Tarafından Doğrudan Paylaşılan Veriler</h3>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Kayıt, mağaza alışverişi veya destek talepleri sırasında tarafımıza ilettiğiniz verilerdir:
+            </p>
+            <ul class="space-y-2.5 text-sm text-gray-300 list-disc list-inside marker:text-cyan-400">
+              <li><strong class="text-white">Kimlik ve İletişim:</strong> E-posta adresi, oyun içi kullanıcı adı (rumuz) ve Discord bilgileri.</li>
+              <li><strong class="text-white">Hesap ve İşlem Güvenliği:</strong> Oturum açma/kapama zaman damgaları ve IP adresi kayıtları.</li>
+              <li><strong class="text-white">Ödeme ve Fatura:</strong> Ödeme işlemlerinin tamamlanması ve yasal faturalandırma için gerekli ad, soyad, fatura adresi, telefon numarası ve işlem detayları. <em class="text-emerald-300">(Kart bilgileriniz kesinlikle saklanmaz, doğrudan ödeme kuruluşu üzerinden işlenir.)</em></li>
+              <li><strong class="text-white">Destek ve Etkinlik:</strong> Destek talepleri, şikayet bildirimleri ile resmi turnuva ve çekiliş katılımlarında beyan edilen bilgiler.</li>
+            </ul>
+          </div>
+
+          <div class="space-y-3 pt-4 border-t border-white/5">
+            <h3 class="text-sm font-bold text-cyan-300 font-mono">1.2. Otomatik Olarak Toplanan Teknik Veriler</h3>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Sunucu güvenliğini sağlamak, hile koruması uygulamak ve performansı artırmak amacıyla otomatik olarak kaydedilen verilerdir:
+            </p>
+            <ul class="space-y-2.5 text-sm text-gray-300 list-disc list-inside marker:text-indigo-400">
+              <li><strong class="text-white">Oyun İçi Veriler:</strong> Sunucuya giriş-çıkış saatleri, oyun içi istatistikler, ping (gecikme) değerleri ve etkileşim kayıtları.</li>
+              <li><strong class="text-white">Bağlantı ve Tarayıcı Bilgileri:</strong> IP adresi, yaklaşık konum (ülke/şehir), tarayıcı türü ve işletim sistemi bilgileri.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 2. VERİLERİN TOPLANMA YÖNTEMLERİ -->
+        <section id="gizlilik-2" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs flex items-center justify-center font-bold">2</span>
+            VERİLERİN TOPLANMA YÖNTEMLERİ
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Verileriniz; oyun sunucularımız, resmi web sitemiz, dijital mağaza altyapımız ve çerezler (cookies) aracılığıyla otomatik veya kullanıcı beyanına dayalı olarak toplanmaktadır.
+          </p>
+        </section>
+
+        <!-- 3. VERİLERİN İŞLENME AMAÇLARI VE DENETİM -->
+        <section id="gizlilik-3" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs flex items-center justify-center font-bold">3</span>
+            VERİLERİN İŞLENME AMAÇLARI VE DENETİM
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Toplanan veriler şu amaçlarla işlenir ve saklanır:
+          </p>
+          <ul class="space-y-2 text-sm text-gray-300 list-disc list-inside marker:text-cyan-400">
+            <li>Platform hizmetlerinin kesintisiz sunulması ve teknik sorunların giderilmesi,</li>
+            <li>Sunucu güvenliğinin sağlanması, hile ve kötüye kullanımın tespit edilip önlenmesi,</li>
+            <li>Yürürlükteki mevzuat gerekliliklerinin yerine getirilmesi ve yetkili resmi makamların yasal taleplerine yanıt verilmesi.</li>
+          </ul>
+          <div class="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-sm text-cyan-100 leading-relaxed mt-2">
+            <strong class="text-cyan-300">Sohbet ve Davranış Denetimi:</strong> Sunucu düzenini korumak amacıyla oyun içi özel/genel sohbet mesajları ve oyuncu hareketleri kayıt altına alınır. Bu kayıtlar yalnızca kural ihlali şüphesi, oyuncu şikayetleri veya otomatik moderasyon sistemlerinin tespiti halinde yetkili ekip tarafından incelenir.
+          </div>
+        </section>
+
+        <!-- 4. ÜÇÜNCÜ TARAFLARLA PAYLAŞIM -->
+        <section id="gizlilik-4" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs flex items-center justify-center font-bold">4</span>
+            ÜÇÜNCÜ TARAFLARLA PAYLAŞIM
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Kişisel verileriniz; yasal zorunluluklar ve hizmetin yürütülmesi için zorunlu olan altyapı sağlayıcıları (ödeme kuruluşları vb.) haricinde, açık rızanız olmadan üçüncü şahıslarla kesinlikle paylaşılmaz. Web sitemiz veya Discord üzerinden yönlendirilebileceğiniz üçüncü taraf sitelerin gizlilik politikalarından platform sorumlu değildir.
+          </p>
+        </section>
+
+        <!-- 5. VERİ GÜVENLİĞİ VE SAKLAMA SÜRESİ -->
+        <section id="gizlilik-5" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs flex items-center justify-center font-bold">5</span>
+            VERİ GÜVENLİĞİ VE SAKLAMA SÜRESİ
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Platform, verilerinizin yetkisiz erişime karşı korunması için gerekli teknik ve idari tedbirleri alır. Verileriniz yalnızca işlenme amacının gerektirdiği süre veya yasal saklama süreleri boyunca muhafaza edilir; süre dolduğunda silinir veya anonim hale getirilir.
+          </p>
+        </section>
+
+        <!-- 6. KULLANICI HAKLARI (KVKK) -->
+        <section id="gizlilik-6" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs flex items-center justify-center font-bold">6</span>
+            KULLANICI HAKLARI (KVKK)
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında;
+          </p>
+          <ul class="space-y-2 text-sm text-gray-300 list-disc list-inside marker:text-emerald-400">
+            <li>Verilerinizin işlenip işlenmediğini ve işlenme amacını öğrenme,</li>
+            <li>Eksik veya yanlış işlenen verilerin düzeltilmesini isteme,</li>
+            <li>Yasal şartlar çerçevesinde verilerinizin silinmesini veya yok edilmesini talep etme haklarına sahipsiniz.</li>
+          </ul>
+          <p class="text-sm text-gray-300 leading-relaxed pt-1">
+            Bu haklarınıza ilişkin tüm taleplerinizi resmi destek sistemimiz üzerinden bize iletebilirsiniz. Başvurularınız en geç 30 gün içinde sonuçlandırılır.
+          </p>
+        </section>
+
+        <!-- 7. POLİTİKA DEĞİŞİKLİKLERİ -->
+        <section id="gizlilik-7" class="scroll-mt-24 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 sm:p-7 space-y-3">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs flex items-center justify-center font-bold">7</span>
+            POLİTİKA DEĞİŞİKLİKLERİ
+          </h2>
+          <p class="text-sm text-gray-300 leading-relaxed">
+            Platform, mevzuat veya hizmet güncellemeleri doğrultusunda bu politikada değişiklik yapma hakkını saklı tutar. Güncellenen metin, yayımlandığı tarih itibarıyla geçerli olur.
+          </p>
+        </section>
+
+        <!-- Alt Bilgi / Destek Yönlendirmesi -->
+        <div class="rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-xs font-mono text-gray-400">
+            KVKK kapsamındaki talepleriniz veya gizlilik sorularınız için destek sistemimizden bize ulaşabilirsiniz.
+          </div>
+          <a href="/support" class="px-5 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-mono font-bold transition-all whitespace-nowrap">
+            Destek Talebi Oluştur &rarr;
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</BaseLayout>
