@@ -1,0 +1,456 @@
+---
+const currentPath = Astro.url.pathname;
+
+interface NavLink {
+  name: string;
+  href: string;
+  badge?: string;
+}
+
+const navLinks: NavLink[] = [
+  { name: 'Sıralama', href: '/leaderboard' },
+  { name: 'Turnuva', href: '/tournaments' },
+  { name: 'Market', href: '/shop' },
+  { name: 'Haberler', href: '/news' },
+  { name: 'Destek', href: '/support' }
+];
+---
+
+<header class="w-full bg-[#0d0917]/90 backdrop-blur-xl border-b border-white/[0.08] sticky top-0 z-50">
+  <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+
+    <!-- 1. SOL: Logo -->
+    <a href="/" class="flex items-center gap-3 group flex-shrink-0">
+      <img 
+        src="/assets/images/logo.png" 
+        alt="MC PvP" 
+        class="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-105" 
+        onerror="this.style.display='none'"
+      />
+      <div class="flex flex-col">
+        <span class="font-black text-lg sm:text-xl tracking-wider text-white leading-none">MC<span class="text-[#ff4e98]">PVP</span></span>
+        <span class="text-[9px] font-mono text-gray-400 uppercase tracking-widest mt-1">Hardcore Network</span>
+      </div>
+    </a>
+
+    <!-- 2. ORTA: Menü Linkleri -->
+    <nav class="hidden xl:flex items-center gap-6 text-xs uppercase tracking-widest font-bold">
+      {navLinks.map((link) => {
+        const isActive = currentPath === link.href || (link.href !== '/' && !link.href.startsWith('/#') && currentPath.startsWith(link.href));
+        return (
+          <a 
+            href={link.href} 
+            class={`flex items-center gap-1.5 py-2 transition-colors duration-150 whitespace-nowrap ${isActive ? 'text-[#ff4e98]' : 'text-gray-400 hover:text-white'}`}>
+            {isActive && <span class="w-1.5 h-1.5 rounded-full bg-[#ff4e98] shadow-sm shadow-[#ff4e98]"></span>}
+            <span>{link.name}</span>
+            {link.badge && (
+              <span class="text-[8px] bg-[#ff4e98]/15 text-[#ff4e98] border border-[#ff4e98]/30 px-1.5 py-0.5 rounded font-mono font-bold tracking-normal">
+                {link.badge}
+              </span>
+            )}
+          </a>
+        );
+      })}
+    </nav>
+
+    <!-- 3. SAĞ: Arama + Oturum Durumu -->
+    <div class="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
+
+      <!-- Oyuncu Ara -->
+      <div class="relative hidden lg:block">
+        <form id="player-search-form" class="flex items-center relative">
+          <input 
+            id="player-search-input"
+            type="text" 
+            placeholder="Oyuncu Ara..." 
+            autocomplete="off"
+            class="bg-white/5 border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-[#ff4e98] focus:bg-black/60 transition-all w-28 focus:w-36"
+          />
+          <span class="material-symbols-outlined text-gray-500 text-sm absolute left-2.5 pointer-events-none">search</span>
+        </form>
+
+        <div 
+          id="search-preview-popup" 
+          class="hidden absolute top-full right-0 mt-2 w-48 p-2 bg-[#0c0717] border border-white/15 rounded-2xl shadow-2xl z-50 backdrop-blur-2xl">
+          <a 
+            id="search-preview-link"
+            href="#" 
+            class="flex items-center gap-2 p-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] transition-colors group">
+            <img 
+              id="search-preview-avatar" 
+              src="https://mc-heads.net/avatar/MHF_Steve/32" 
+              alt="Avatar" 
+              class="w-7 h-7 rounded-lg border border-white/10 bg-black/50"
+            />
+            <div class="flex-1 min-w-0">
+              <span id="search-preview-name" class="text-xs font-bold text-white group-hover:text-[#ff4e98] transition-colors block truncate">
+                Oyuncu
+              </span>
+              <span class="text-[9px] font-mono text-gray-500 block">Profili Aç &rarr;</span>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Giriş Yapılmamışsa Gösterilecek Buton -->
+      <a 
+        id="nav-login-btn"
+        href="/login" 
+        class="bg-gradient-to-r from-[#ff4e98] to-[#e01e74] hover:brightness-110 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-md shadow-[#ff4e98]/20 flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
+        <span class="material-symbols-outlined text-sm">login</span>
+        <span>Giriş Yap</span>
+      </a>
+
+      <!-- Giriş Yapılmışsa Gösterilecek Oyuncu Kartı & Menüsü -->
+      <div id="nav-user-menu" class="hidden relative">
+        <button 
+          id="nav-user-dropdown-btn"
+          type="button" 
+          class="flex items-center gap-2 p-1.5 pr-3 rounded-xl bg-white/5 border border-white/10 hover:border-[#ff4e98]/50 transition-all cursor-pointer">
+          <img 
+            id="nav-user-avatar" 
+            src="https://mc-heads.net/avatar/MHF_Steve/32" 
+            alt="Kafa" 
+            class="w-7 h-7 rounded-lg border border-white/10 bg-black/60"
+          />
+          <span id="nav-user-name" class="text-xs font-mono font-bold text-white max-w-[100px] truncate">
+            Oyuncu
+          </span>
+          <span class="material-symbols-outlined text-gray-400 text-sm">expand_more</span>
+        </button>
+
+        <!-- Dropdown Menü -->
+        <div 
+          id="nav-user-dropdown" 
+          class="hidden absolute right-0 mt-2 w-52 p-1.5 bg-[#0c0717] border border-white/15 rounded-2xl shadow-2xl z-50 backdrop-blur-2xl space-y-1">
+          
+          <!-- DEPARTMAN PANELİ BUTONU (Dinamik Link) -->
+          <a 
+            id="nav-admin-panel-link"
+            href="/panel/admin" 
+            class="hidden items-center justify-between px-3 py-2 text-xs font-mono font-bold border rounded-xl transition-all shadow-sm">
+            <span class="flex items-center gap-2 truncate">
+              <span id="nav-admin-role-icon" class="material-symbols-outlined text-sm">admin_panel_settings</span>
+              <span id="nav-admin-role-text" class="truncate">Yetkili Paneli</span>
+            </span>
+            <span class="text-[9px] bg-white/10 px-1.5 py-0.5 rounded font-mono flex-shrink-0">PANEL</span>
+          </a>
+
+          <a 
+            id="nav-user-profile-link" 
+            href="/profile/me" 
+            class="flex items-center gap-2 px-3 py-2 text-xs font-mono text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+            <span class="material-symbols-outlined text-sm text-[#ff4e98]">person</span>
+            <span>Profilimi Gör</span>
+          </a>
+          <a 
+            href="/profile/me" 
+            class="flex items-center gap-2 px-3 py-2 text-xs font-mono text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
+            <span class="material-symbols-outlined text-sm text-purple-400">tune</span>
+            <span>Hesap & Siparişler</span>
+          </a>
+          
+          <div class="h-[1px] bg-white/10 my-1"></div>
+          
+          <button 
+            id="nav-logout-btn" 
+            type="button" 
+            class="w-full flex items-center gap-2 px-3 py-2 text-xs font-mono text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors text-left cursor-pointer">
+            <span class="material-symbols-outlined text-sm">logout</span>
+            <span>Çıkış Yap</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobil Menü Butonu -->
+      <button 
+        id="mobile-menu-btn" 
+        type="button" 
+        class="xl:hidden w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-white/10 transition-colors"
+        aria-label="Menü">
+        <span id="mobile-menu-icon" class="material-symbols-outlined text-lg">menu</span>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Mobil Çekmece Menü -->
+  <div id="mobile-drawer" class="hidden xl:hidden border-t border-white/[0.07] bg-[#0d0917]/95 backdrop-blur-2xl px-6 py-6 space-y-4">
+    
+    <!-- Mobil Departman Paneli Butonu (Dinamik Link) -->
+    <a 
+      id="mobile-admin-panel-link"
+      href="/panel/admin" 
+      class="hidden items-center justify-between px-4 py-2.5 rounded-xl border text-xs font-mono font-bold">
+      <span class="flex items-center gap-2 truncate">
+        <span id="mobile-admin-role-icon" class="material-symbols-outlined text-sm">admin_panel_settings</span>
+        <span id="mobile-admin-role-text" class="truncate">Yetkili Paneli</span>
+      </span>
+      <span class="material-symbols-outlined text-xs">arrow_forward</span>
+    </a>
+
+    <form id="mobile-player-search-form" class="relative">
+      <input 
+        id="mobile-player-search-input"
+        type="text" 
+        placeholder="Oyuncu Ara (Enter'a bas)..." 
+        class="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-[#ff4e98]"
+      />
+      <span class="material-symbols-outlined text-gray-500 text-sm absolute left-3 top-3 pointer-events-none">search</span>
+    </form>
+
+    <nav class="flex flex-col gap-1 text-sm uppercase tracking-wider font-bold">
+      {navLinks.map((link) => (
+        <a 
+          href={link.href} 
+          class="flex items-center justify-between py-2.5 border-b border-white/5 text-gray-300 hover:text-white">
+          <span>{link.name}</span>
+          {link.badge && (
+            <span class="text-[9px] bg-[#ff4e98]/20 text-[#ff4e98] border border-[#ff4e98]/30 px-2 py-0.5 rounded font-mono">
+              {link.badge}
+            </span>
+          )}
+        </a>
+      ))}
+    </nav>
+  </div>
+</header>
+
+<script>
+  import { clearSession, getStoredUser, getToken, syncSession, type StoredUser } from '../lib/api';
+
+  const btn = document.getElementById('mobile-menu-btn');
+  const drawer = document.getElementById('mobile-drawer');
+  const icon = document.getElementById('mobile-menu-icon');
+
+  btn?.addEventListener('click', () => {
+    const isHidden = drawer?.classList.toggle('hidden');
+    if (icon) icon.textContent = isHidden ? 'menu' : 'close';
+  });
+
+  const loginBtn = document.getElementById('nav-login-btn');
+  const userMenu = document.getElementById('nav-user-menu');
+  const userAvatar = document.getElementById('nav-user-avatar') as HTMLImageElement;
+  const userName = document.getElementById('nav-user-name');
+  const profileLink = document.getElementById('nav-user-profile-link') as HTMLAnchorElement;
+  const dropdownBtn = document.getElementById('nav-user-dropdown-btn');
+  const dropdown = document.getElementById('nav-user-dropdown');
+  const logoutBtn = document.getElementById('nav-logout-btn');
+
+  const adminPanelLink = document.getElementById('nav-admin-panel-link') as HTMLAnchorElement;
+  const adminRoleText = document.getElementById('nav-admin-role-text');
+  const adminRoleIcon = document.getElementById('nav-admin-role-icon');
+  const mobileAdminPanelLink = document.getElementById('mobile-admin-panel-link') as HTMLAnchorElement;
+  const mobileAdminRoleText = document.getElementById('mobile-admin-role-text');
+  const mobileAdminRoleIcon = document.getElementById('mobile-admin-role-icon');
+
+  const baseDesktopPanelClass = 'hidden items-center justify-between px-3 py-2 text-xs font-mono font-bold border rounded-xl transition-all shadow-sm';
+  const baseMobilePanelClass = 'hidden items-center justify-between px-4 py-2.5 rounded-xl border text-xs font-mono font-bold';
+
+  const roleMeta: Record<string, { label: string; href: string; icon: string; colorClasses: string[] }> = {
+    'kurucu': {
+      label: 'Kurucu Paneli',
+      href: '/panel/admin',
+      icon: 'crown',
+      colorClasses: ['text-amber-300', 'border-amber-500/40', 'bg-amber-500/10', 'hover:bg-amber-500/20']
+    },
+    'koordinatör': {
+      label: 'Koordinatör Paneli',
+      href: '/panel/admin',
+      icon: 'shield_with_heart',
+      colorClasses: ['text-purple-300', 'border-purple-500/40', 'bg-purple-500/10', 'hover:bg-purple-500/20']
+    },
+    'koordinator': {
+      label: 'Koordinatör Paneli',
+      href: '/panel/admin',
+      icon: 'shield_with_heart',
+      colorClasses: ['text-purple-300', 'border-purple-500/40', 'bg-purple-500/10', 'hover:bg-purple-500/20']
+    },
+    'yönetici': {
+      label: 'Yönetici Paneli',
+      href: '/panel/admin',
+      icon: 'admin_panel_settings',
+      colorClasses: ['text-rose-300', 'border-rose-500/40', 'bg-rose-500/10', 'hover:bg-rose-500/20']
+    },
+    'yonetici': {
+      label: 'Yönetici Paneli',
+      href: '/panel/admin',
+      icon: 'admin_panel_settings',
+      colorClasses: ['text-rose-300', 'border-rose-500/40', 'bg-rose-500/10', 'hover:bg-rose-500/20']
+    },
+    'gardiyan': {
+      label: 'Gardiyan Paneli',
+      href: '/panel/staff',
+      icon: 'security',
+      colorClasses: ['text-indigo-300', 'border-indigo-500/40', 'bg-indigo-500/10', 'hover:bg-indigo-500/20']
+    },
+    'etkinlik yöneticisi': {
+      label: 'Etkinlik Paneli',
+      href: '/panel/staff',
+      icon: 'celebration',
+      colorClasses: ['text-pink-300', 'border-pink-500/40', 'bg-pink-500/10', 'hover:bg-pink-500/20']
+    },
+    'etkinlik yoneticisi': {
+      label: 'Etkinlik Paneli',
+      href: '/panel/staff',
+      icon: 'celebration',
+      colorClasses: ['text-pink-300', 'border-pink-500/40', 'bg-pink-500/10', 'hover:bg-pink-500/20']
+    },
+    'moderatör': {
+      label: 'Moderatör Paneli',
+      href: '/panel/staff',
+      icon: 'shield_person',
+      colorClasses: ['text-emerald-300', 'border-emerald-500/40', 'bg-emerald-500/10', 'hover:bg-emerald-500/20']
+    },
+    'moderator': {
+      label: 'Moderatör Paneli',
+      href: '/panel/staff',
+      icon: 'shield_person',
+      colorClasses: ['text-emerald-300', 'border-emerald-500/40', 'bg-emerald-500/10', 'hover:bg-emerald-500/20']
+    },
+    'rehber': {
+      label: 'Rehber Paneli',
+      href: '/panel/support',
+      icon: 'support_agent',
+      colorClasses: ['text-blue-300', 'border-blue-500/40', 'bg-blue-500/10', 'hover:bg-blue-500/20']
+    },
+    'medya yöneticisi': {
+      label: 'Medya Yön. Paneli',
+      href: '/panel/media',
+      icon: 'movie_filter',
+      colorClasses: ['text-red-300', 'border-red-500/40', 'bg-red-500/10', 'hover:bg-red-500/20']
+    },
+    'medya yoneticisi': {
+      label: 'Medya Yön. Paneli',
+      href: '/panel/media',
+      icon: 'movie_filter',
+      colorClasses: ['text-red-300', 'border-red-500/40', 'bg-red-500/10', 'hover:bg-red-500/20']
+    },
+    'medya+': {
+      label: 'Medya Paneli',
+      href: '/panel/media',
+      icon: 'smart_display',
+      colorClasses: ['text-amber-300', 'border-amber-500/40', 'bg-amber-500/10', 'hover:bg-amber-500/20']
+    },
+    'medya': {
+      label: 'Medya Paneli',
+      href: '/panel/media',
+      icon: 'smart_display',
+      colorClasses: ['text-red-300', 'border-red-500/40', 'bg-red-500/10', 'hover:bg-red-500/20']
+    }
+  };
+
+  const renderAuthUi = (user: StoredUser | null) => {
+    if (adminPanelLink) adminPanelLink.className = baseDesktopPanelClass;
+    if (mobileAdminPanelLink) mobileAdminPanelLink.className = baseMobilePanelClass;
+
+    if (!user || !user.username) {
+      loginBtn?.classList.remove('hidden');
+      userMenu?.classList.add('hidden');
+      return;
+    }
+
+    loginBtn?.classList.add('hidden');
+    userMenu?.classList.remove('hidden');
+
+    if (userName) userName.textContent = user.username;
+    if (userAvatar) userAvatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(user.username)}/32`;
+    if (profileLink) profileLink.href = `/profile/${encodeURIComponent(user.username)}`;
+
+    const userRole = (user.role || '').trim().toLowerCase();
+    const roleConfig = roleMeta[userRole];
+
+    if (roleConfig) {
+      if (adminPanelLink && adminRoleText && adminRoleIcon) {
+        adminPanelLink.href = roleConfig.href;
+        adminRoleText.textContent = roleConfig.label;
+        adminRoleIcon.textContent = roleConfig.icon;
+        adminPanelLink.classList.add(...roleConfig.colorClasses);
+        adminPanelLink.classList.remove('hidden');
+        adminPanelLink.classList.add('flex');
+      }
+
+      if (mobileAdminPanelLink && mobileAdminRoleText && mobileAdminRoleIcon) {
+        mobileAdminPanelLink.href = roleConfig.href;
+        mobileAdminRoleText.textContent = roleConfig.label;
+        mobileAdminRoleIcon.textContent = roleConfig.icon;
+        mobileAdminPanelLink.classList.add(...roleConfig.colorClasses);
+        mobileAdminPanelLink.classList.remove('hidden');
+        mobileAdminPanelLink.classList.add('flex');
+      }
+    }
+  };
+
+  const token = getToken();
+  const cachedUser = getStoredUser();
+
+  if (token && cachedUser) {
+    renderAuthUi(cachedUser);
+    syncSession(false).then((fresh) => {
+      renderAuthUi(fresh);
+    });
+  } else if (token && !cachedUser) {
+    clearSession();
+    renderAuthUi(null);
+  }
+
+  dropdownBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdown?.classList.toggle('hidden');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!userMenu?.contains(e.target as Node)) {
+      dropdown?.classList.add('hidden');
+    }
+  });
+
+  logoutBtn?.addEventListener('click', () => {
+    clearSession();
+    window.location.href = '/login';
+  });
+
+  const redirectToProfile = (rawNick: string) => {
+    const nick = rawNick.trim();
+    if (!nick) return;
+    window.location.href = `/profile/${encodeURIComponent(nick)}`;
+  };
+
+  const searchInput = document.getElementById('player-search-input') as HTMLInputElement;
+  const searchForm = document.getElementById('player-search-form');
+  const previewPopup = document.getElementById('search-preview-popup');
+  const previewLink = document.getElementById('search-preview-link') as HTMLAnchorElement;
+  const previewName = document.getElementById('search-preview-name');
+  const previewAvatar = document.getElementById('search-preview-avatar') as HTMLImageElement;
+
+  searchInput?.addEventListener('input', () => {
+    const val = searchInput.value.trim();
+    if (val.length >= 2) {
+      if (previewName) previewName.textContent = val;
+      if (previewAvatar) previewAvatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(val)}/32`;
+      if (previewLink) previewLink.href = `/profile/${encodeURIComponent(val)}`;
+      previewPopup?.classList.remove('hidden');
+    } else {
+      previewPopup?.classList.add('hidden');
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!searchForm?.contains(e.target as Node)) {
+      previewPopup?.classList.add('hidden');
+    }
+  });
+
+  searchForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (searchInput?.value) redirectToProfile(searchInput.value);
+  });
+
+  const mobileInput = document.getElementById('mobile-player-search-input') as HTMLInputElement;
+  const mobileForm = document.getElementById('mobile-player-search-form');
+
+  mobileForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (mobileInput?.value) redirectToProfile(mobileInput.value);
+  });
+</script>
