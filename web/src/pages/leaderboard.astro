@@ -1,0 +1,431 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { API_BASE } from '../lib/api';
+
+export const prerender = false;
+
+interface ServerLeaderboardRow {
+  rank: number;
+  username: string;
+  role?: string;
+  favoriteKit?: string | null;
+  elo: number;
+  kills: number;
+  deaths: number;
+  kd: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+  bestKillstreak: number;
+  playtimeHours: number;
+  isOnline: boolean;
+  currentServer?: string | null;
+}
+
+interface TrTierLeaderboardRow {
+  rank: number;
+  username: string;
+  clan: string;
+  title: string;
+  mainTier: string;
+  tierColor: string;
+  points: number;
+  kitTiers: Record<string, string>;
+}
+
+let initialServerRows: ServerLeaderboardRow[] = [];
+let initialTrTierRows: TrTierLeaderboardRow[] = [];
+
+try {
+  const [srvRes, trRes] = await Promise.all([
+    fetch(`${API_BASE}/api/leaderboard/server?mode=overall&limit=100`).catch(() => null),
+    fetch(`${API_BASE}/api/leaderboard?mode=overall`).catch(() => null)
+  ]);
+
+  if (srvRes && srvRes.ok) {
+    const data = await srvRes.json();
+    if (Array.isArray(data)) initialServerRows = data;
+  }
+  if (trRes && trRes.ok) {
+    const data = await trRes.json();
+    if (Array.isArray(data)) initialTrTierRows = data;
+  }
+} catch {}
+
+// Eğer sunucu istatistikleri henüz eklentiden gelmediyse varsayılan sekme TRTier olarak açılır,
+// veri gelir gelmez otomatik Genel (ELO) sekmesi öncelikli olur.
+const defaultMode = initialServerRows.length > 0 ? 'overall' : 'trtier';
+---
+
+<BaseLayout
+  title="Liderlik Tablosu — MC PvP Platform"
+  description="MC PvP canlı ELO, Duel, Hardcore UHC ve TRTier liderlik sıralaması."
+  ambientPreset="amber"
+>
+  <script id="lb-initial-data" type="application/json" set:html={JSON.stringify({
+    defaultMode,
+    serverRows: initialServerRows,
+    trTierRows: initialTrTierRows
+  })}></script>
+
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-10 relative z-10 space-y-8">
+
+    <!-- Üst Başlık & Canlı Durum -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/[0.08] pb-7">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono font-bold uppercase tracking-wider mb-3">
+          <span class="material-symbols-outlined text-sm">leaderboard</span>
+          Competitive Rankings
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight">
+          Liderlik <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-[#ff4e98] to-purple-400">Tablosu</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-gray-400 mt-2 max-w-xl">
+          Duel, Hardcore UHC ve TRTier genel sıralaması. Tüm oyun içi istatistikler sunucu köprüsünden canlı olarak güncellenir.
+        </p>
+      </div>
+
+      <!-- Arama & Yenile -->
+      <div class="flex items-center gap-2 font-mono text-xs w-full md:w-auto">
+        <div class="relative flex-1 md:w-64">
+          <input
+            id="lb-search-input"
+            type="text"
+            placeholder="Savaşçı ara..."
+            autocomplete="off"
+            class="w-full bg-black/50 border border-white/10 rounded-xl pl-9 pr-3 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-[#ff4e98]"
+          />
+          <span class="material-symbols-outlined text-gray-500 text-base absolute left-2.5 top-2.5 pointer-events-none">search</span>
+        </div>
+        <button id="lb-refresh-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white cursor-pointer flex items-center gap-1" title="Sıralamayı Yenile">
+          <span class="material-symbols-outlined text-base">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mod Sekmeleri + Alt Filtre -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 font-mono text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-lb-mode="overall" class="lb-mode-btn px-4 py-2.5 rounded-xl border font-bold flex items-center gap-1.5 cursor-pointer transition-all">
+          <span class="material-symbols-outlined text-sm">trophy</span>
+          <span>Genel ELO</span>
+        </button>
+        <button type="button" data-lb-mode="duel" class="lb-mode-btn px-4 py-2.5 rounded-xl border font-bold flex items-center gap-1.5 cursor-pointer transition-all">
+          <span class="material-symbols-outlined text-sm">swords</span>
+          <span>1v1 Duel</span>
+        </button>
+        <button type="button" data-lb-mode="uhc" class="lb-mode-btn px-4 py-2.5 rounded-xl border font-bold flex items-center gap-1.5 cursor-pointer transition-all">
+          <span class="material-symbols-outlined text-sm">local_fire_department</span>
+          <span>Hardcore UHC</span>
+        </button>
+        <button type="button" data-lb-mode="trtier" class="lb-mode-btn px-4 py-2.5 rounded-xl border font-bold flex items-center gap-1.5 cursor-pointer transition-all">
+          <span class="material-symbols-outlined text-sm">military_tech</span>
+          <span>TRTier</span>
+        </button>
+      </div>
+
+      <!-- Sunucu Modu Sıralama Kriteri -->
+      <div id="lb-server-sort-wrap" class="flex items-center gap-2">
+        <span class="text-[10px] text-gray-500 uppercase">Sırala:</span>
+        <select id="lb-sort-select" class="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:border-[#ff4e98] focus:outline-none">
+          <option value="elo">ELO Puanı</option>
+          <option value="wins">Galibiyet (Win)</option>
+          <option value="kills">Öldürme (Kill)</option>
+        </select>
+      </div>
+
+      <!-- TRTier Kit Filtresi -->
+      <div id="lb-trtier-kit-wrap" class="hidden flex items-center gap-2">
+        <span class="text-[10px] text-gray-500 uppercase">Kit:</span>
+        <select id="lb-trtier-kit-select" class="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:border-[#ff4e98] focus:outline-none">
+          <option value="overall">Genel (Overall)</option>
+          <option value="uhc">UHC</option>
+          <option value="pot">PotPvP</option>
+          <option value="nethpot">NethPot</option>
+          <option value="sword">Sword</option>
+          <option value="axe">Axe</option>
+          <option value="crystal">Crystal</option>
+          <option value="mace">Mace</option>
+          <option value="smp">SMP</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- TOP 3 PODYUM -->
+    <section id="lb-podium" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
+
+    <!-- ANA SIRALAMA TABLOSU -->
+    <section style="background-color: #0c0717 !important;" class="rounded-3xl border border-white/[0.09] overflow-hidden shadow-2xl">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left font-mono text-xs">
+          <thead id="lb-table-head" class="bg-black/40 border-b border-white/5 text-[10px] uppercase text-gray-400"></thead>
+          <tbody id="lb-table-body" class="divide-y divide-white/[0.05]"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    import { apiFetch, escapeHtml, renderKitBadgeHtml } from '../lib/api';
+
+    const initEl = document.getElementById('lb-initial-data');
+    const initial = initEl?.textContent ? JSON.parse(initEl.textContent) : { defaultMode: 'trtier', serverRows: [], trTierRows: [] };
+
+    let activeMode: 'overall' | 'duel' | 'uhc' | 'trtier' = initial.defaultMode || 'trtier';
+    let activeSort = 'elo';
+    let activeTrKit = 'overall';
+    let currentRows: any[] = activeMode === 'trtier' ? (initial.trTierRows || []) : (initial.serverRows || []);
+
+    const modeBtns = document.querySelectorAll('.lb-mode-btn');
+    const sortWrap = document.getElementById('lb-server-sort-wrap');
+    const trKitWrap = document.getElementById('lb-trtier-kit-wrap');
+    const sortSelect = document.getElementById('lb-sort-select') as HTMLSelectElement;
+    const trKitSelect = document.getElementById('lb-trtier-kit-select') as HTMLSelectElement;
+    const searchInput = document.getElementById('lb-search-input') as HTMLInputElement;
+    const podiumEl = document.getElementById('lb-podium');
+    const tableHead = document.getElementById('lb-table-head');
+    const tableBody = document.getElementById('lb-table-body');
+
+    const updateModeButtons = () => {
+      modeBtns.forEach(btn => {
+        const mode = btn.getAttribute('data-lb-mode');
+        if (mode === activeMode) {
+          btn.className = 'lb-mode-btn px-4 py-2.5 rounded-xl border border-[#ff4e98]/50 bg-[#ff4e98]/20 text-white font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-md shadow-[#ff4e98]/15';
+        } else {
+          btn.className = 'lb-mode-btn px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white font-bold flex items-center gap-1.5 cursor-pointer transition-all';
+        }
+      });
+
+      const isTrTier = activeMode === 'trtier';
+      sortWrap?.classList.toggle('hidden', isTrTier);
+      trKitWrap?.classList.toggle('hidden', !isTrTier);
+    };
+
+    const getRankLabel = (rank: number) => {
+      if (rank === 1) return '👑 #1';
+      if (rank === 2) return '🥈 #2';
+      if (rank === 3) return '🥉 #3';
+      return `#${rank}`;
+    };
+
+    const renderPodium = (rows: any[]) => {
+      if (!podiumEl) return;
+      if (rows.length === 0) {
+        podiumEl.innerHTML = '';
+        return;
+      }
+
+      const top3 = rows.slice(0, 3);
+      const accents = [
+        { border: 'border-amber-500/45 bg-gradient-to-b from-amber-500/15 to-[#0c0717]', badge: 'text-amber-300', medal: '👑 1. SIRA' },
+        { border: 'border-slate-400/35 bg-gradient-to-b from-slate-400/10 to-[#0c0717]', badge: 'text-slate-200', medal: '🥈 2. SIRA' },
+        { border: 'border-orange-500/35 bg-gradient-to-b from-orange-500/10 to-[#0c0717]', badge: 'text-orange-300', medal: '🥉 3. SIRA' }
+      ];
+
+      podiumEl.innerHTML = top3.map((row, idx) => {
+        const a = accents[idx] || accents[2];
+        const encUser = encodeURIComponent(row.username);
+        const isTr = activeMode === 'trtier';
+        const metricMain = isTr ? `${row.points} P` : `${row.elo} ELO`;
+        const metricSub = isTr
+          ? `${escapeHtml(row.mainTier || 'LT3')} • ${escapeHtml(row.title || 'Savaşçı')}`
+          : `${row.wins}W / ${row.losses}L • K/D: ${Number(row.kd ?? 0).toFixed(2)}`;
+
+        return `
+          <a href="/profile/${encUser}" class="rounded-3xl border p-5 flex items-center gap-4 transition-all hover:-translate-y-1 shadow-xl ${a.border} group">
+            <img
+              src="https://mc-heads.net/avatar/${encUser}/64"
+              alt="${escapeHtml(row.username)}"
+              class="w-14 h-14 rounded-2xl border border-white/15 bg-black/50 flex-shrink-0"
+              onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/64'"
+            />
+            <div class="min-w-0 flex-1">
+              <span class="text-[10px] font-mono font-black uppercase tracking-wider ${a.badge}">${a.medal}</span>
+              <h3 class="text-base font-black text-white group-hover:text-[#ff4e98] transition-colors truncate">${escapeHtml(row.username)}</h3>
+              <div class="flex items-center justify-between gap-2 mt-1 font-mono text-[11px]">
+                <span class="text-gray-400 truncate">${metricSub}</span>
+                <strong class="text-white bg-black/40 border border-white/10 px-2 py-0.5 rounded-lg flex-shrink-0">${metricMain}</strong>
+              </div>
+            </div>
+          </a>
+        `;
+      }).join('');
+    };
+
+    const renderTable = () => {
+      if (!tableHead || !tableBody) return;
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      const filtered = q
+        ? currentRows.filter(r => String(r.username || '').toLowerCase().includes(q))
+        : currentRows;
+
+      renderPodium(q ? [] : filtered);
+
+      if (activeMode === 'trtier') {
+        tableHead.innerHTML = `
+          <tr>
+            <th class="px-5 py-4 w-20">Sıra</th>
+            <th class="px-5 py-4">Savaşçı</th>
+            <th class="px-5 py-4">Ünvan</th>
+            <th class="px-5 py-4">Ana Derece</th>
+            <th class="px-5 py-4 text-right">TRTier Puanı</th>
+          </tr>
+        `;
+
+        if (filtered.length === 0) {
+          tableBody.innerHTML = `
+            <tr>
+              <td colspan="5" class="px-6 py-12 text-center text-gray-500">
+                Eşleşen TRTier oyuncusu bulunamadı.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tableBody.innerHTML = filtered.map(r => {
+          const enc = encodeURIComponent(r.username);
+          return `
+            <tr class="hover:bg-white/[0.03] transition-colors">
+              <td class="px-5 py-3.5 font-black text-amber-300">${getRankLabel(r.rank)}</td>
+              <td class="px-5 py-3.5">
+                <a href="/profile/${enc}" class="flex items-center gap-3 group">
+                  <img src="https://mc-heads.net/avatar/${enc}/32" class="w-8 h-8 rounded-lg border border-white/10 bg-black/50" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/32'" />
+                  <span class="text-white font-bold group-hover:text-[#ff4e98] transition-colors">${escapeHtml(r.username)}</span>
+                </a>
+              </td>
+              <td class="px-5 py-3.5 text-gray-400">${escapeHtml(r.title || 'Savaşçı')}</td>
+              <td class="px-5 py-3.5">
+                <span class="px-2.5 py-0.5 rounded-lg border text-[10px] font-black ${escapeHtml(r.tierColor || 'text-gray-300 border-white/15 bg-white/5')}">
+                  ${escapeHtml(r.mainTier || 'LT3')}
+                </span>
+              </td>
+              <td class="px-5 py-3.5 text-right font-black text-white">${r.points} P</td>
+            </tr>
+          `;
+        }).join('');
+        return;
+      }
+
+      // SUNUCU SIRALAMASI (OVERALL / DUEL / UHC)
+      tableHead.innerHTML = `
+        <tr>
+          <th class="px-5 py-4 w-20">Sıra</th>
+          <th class="px-5 py-4">Savaşçı</th>
+          <th class="px-5 py-4 hidden md:table-cell">Fav Kit</th>
+          <th class="px-5 py-4 text-right">ELO</th>
+          <th class="px-5 py-4 text-right">W / L</th>
+          <th class="px-5 py-4 text-right">Winrate</th>
+          <th class="px-5 py-4 text-right">K / D</th>
+          <th class="px-5 py-4 text-right hidden sm:table-cell">Kill</th>
+        </tr>
+      `;
+
+      if (filtered.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="8" class="px-6 py-14 text-center space-y-2">
+              <span class="material-symbols-outlined text-3xl text-amber-400">sync</span>
+              <p class="text-sm font-bold text-white">Oyun Sunucusu İstatistikleri Bekleniyor</p>
+              <p class="text-[11px] text-gray-400 max-w-md mx-auto">
+                Duel ve UHC sunucularından ilk maç verileri <code>/api/internal/stats/sync</code> köprüsüne aktarıldığında sıralama burada canlı olarak dolacaktır. Bu sırada yukarıdan <strong>TRTier</strong> sekmesini inceleyebilirsin.
+              </p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tableBody.innerHTML = filtered.map(r => {
+        const enc = encodeURIComponent(r.username);
+        const onlineDot = r.isOnline
+          ? `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block" title="Çevrim İçi (${escapeHtml(r.currentServer || 'Sunucu')})"></span>`
+          : '';
+        const kitHtml = r.favoriteKit ? renderKitBadgeHtml(r.favoriteKit, true) : `<span class="text-gray-600">—</span>`;
+        const wr = Math.max(0, Math.min(100, Number(r.winRate ?? 0)));
+
+        return `
+          <tr class="hover:bg-white/[0.03] transition-colors">
+            <td class="px-5 py-3.5 font-black text-amber-300">${getRankLabel(r.rank)}</td>
+            <td class="px-5 py-3.5">
+              <a href="/profile/${enc}" class="flex items-center gap-3 group">
+                <img src="https://mc-heads.net/avatar/${enc}/32" class="w-8 h-8 rounded-lg border border-white/10 bg-black/50" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/32'" />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-white font-bold group-hover:text-[#ff4e98] transition-colors truncate">${escapeHtml(r.username)}</span>
+                    ${onlineDot}
+                  </div>
+                  ${r.role && r.role !== 'Oyuncu' ? `<span class="text-[9px] text-[#ff4e98] uppercase">${escapeHtml(r.role)}</span>` : ''}
+                </div>
+              </a>
+            </td>
+            <td class="px-5 py-3.5 hidden md:table-cell">${kitHtml}</td>
+            <td class="px-5 py-3.5 text-right font-black text-amber-300">${r.elo}</td>
+            <td class="px-5 py-3.5 text-right">
+              <span class="text-emerald-400">${r.wins}</span>
+              <span class="text-gray-600">/</span>
+              <span class="text-rose-400">${r.losses}</span>
+            </td>
+            <td class="px-5 py-3.5 text-right">
+              <div class="inline-flex items-center gap-2">
+                <span class="text-white font-bold">%${wr}</span>
+                <div class="w-12 h-1.5 rounded-full bg-white/10 overflow-hidden hidden sm:block">
+                  <div class="h-full bg-[#ff4e98]" style="width: ${wr}%"></div>
+                </div>
+              </div>
+            </td>
+            <td class="px-5 py-3.5 text-right font-bold text-cyan-300">${Number(r.kd ?? 0).toFixed(2)}</td>
+            <td class="px-5 py-3.5 text-right text-gray-300 hidden sm:table-cell">${r.kills}</td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    const fetchLeaderboard = async () => {
+      if (tableBody) {
+        tableBody.innerHTML = `<tr><td colspan="8" class="px-6 py-10 text-center text-gray-400">Sıralama yükleniyor...</td></tr>`;
+      }
+
+      try {
+        const endpoint = activeMode === 'trtier'
+          ? `/api/leaderboard?mode=${encodeURIComponent(activeTrKit)}`
+          : `/api/leaderboard/server?mode=${encodeURIComponent(activeMode)}&sort=${encodeURIComponent(activeSort)}&limit=100`;
+
+        const res = await apiFetch(endpoint, {}, { redirectOn401: false });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        currentRows = Array.isArray(data) ? data : [];
+      } catch {
+        currentRows = [];
+      }
+      renderTable();
+    };
+
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.getAttribute('data-lb-mode') as 'overall' | 'duel' | 'uhc' | 'trtier';
+        if (!m || m === activeMode) return;
+        activeMode = m;
+        updateModeButtons();
+        fetchLeaderboard();
+      });
+    });
+
+    sortSelect?.addEventListener('change', () => {
+      activeSort = sortSelect.value;
+      if (activeMode !== 'trtier') fetchLeaderboard();
+    });
+
+    trKitSelect?.addEventListener('change', () => {
+      activeTrKit = trKitSelect.value;
+      if (activeMode === 'trtier') fetchLeaderboard();
+    });
+
+    searchInput?.addEventListener('input', renderTable);
+    document.getElementById('lb-refresh-btn')?.addEventListener('click', fetchLeaderboard);
+
+    updateModeButtons();
+    renderTable();
+  </script>
+</BaseLayout>
