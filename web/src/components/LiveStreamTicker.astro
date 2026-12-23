@@ -1,0 +1,125 @@
+---
+import { API_BASE } from '../lib/api';
+
+interface LiveStreamItem {
+  id: number;
+  username: string;
+  platform: string;
+  streamUrl: string;
+  title: string;
+}
+
+let initialStreams: LiveStreamItem[] = [];
+try {
+  const res = await fetch(`${API_BASE}/api/streams/live`);
+  if (res.ok) {
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      initialStreams = data;
+    }
+  }
+} catch {}
+
+const hasStreams = initialStreams.length > 0;
+const repeatedStreams = hasStreams
+  ? [...initialStreams, ...initialStreams, ...initialStreams]
+  : [];
+---
+
+<div
+  id="live-stream-ticker-wrapper"
+  class={`${hasStreams ? 'block' : 'hidden'} w-full border-b border-rose-500/25 bg-gradient-to-r from-[#140716] via-[#1c081a] to-[#140716] relative z-20 overflow-hidden`}
+>
+  <div class="max-w-7xl mx-auto flex items-center">
+    <div class="flex-shrink-0 px-3.5 py-2 bg-rose-600/20 border-r border-rose-500/30 flex items-center gap-2 z-10">
+      <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+      <span class="text-[10px] font-mono font-black uppercase tracking-widest text-rose-300">CANLI YAYIN</span>
+    </div>
+
+    <div class="flex-1 overflow-hidden relative py-2">
+      <div id="live-stream-marquee-track" class="live-ticker-track flex items-center gap-8 whitespace-nowrap px-4">
+        {repeatedStreams.map((s) => (
+          <a
+            href={s.streamUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 text-xs font-mono text-gray-200 hover:text-[#ff4e98] transition-colors"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+            <strong class="text-white hover:text-[#ff4e98]">{s.username}</strong>
+            <span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] text-rose-300 font-bold uppercase">{s.platform}</span>
+            <span class="text-gray-400 text-[11px]">{s.title}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  @keyframes liveTickerScroll {
+    0% {
+      transform: translateX(0%);
+    }
+    100% {
+      transform: translateX(-33.333%);
+    }
+  }
+
+  .live-ticker-track {
+    display: inline-flex;
+    width: max-content;
+    animation: liveTickerScroll 22s linear infinite;
+  }
+
+  .live-ticker-track:hover {
+    animation-play-state: paused;
+  }
+</style>
+
+<script>
+  import { apiFetch, escapeHtml } from '../lib/api';
+
+  const wrapper = document.getElementById('live-stream-ticker-wrapper');
+  const track = document.getElementById('live-stream-marquee-track');
+
+  async function refreshLiveStreams() {
+    if (!wrapper || !track) return;
+    try {
+      const res = await apiFetch('/api/streams/live', {}, { redirectOn401: false });
+      if (!res.ok) return;
+      const list = await res.json();
+
+      if (!Array.isArray(list) || list.length === 0) {
+        wrapper.classList.add('hidden');
+        wrapper.classList.remove('block');
+        track.innerHTML = '';
+        return;
+      }
+
+      const items = [...list, ...list, ...list];
+      track.innerHTML = items.map((s: any) => {
+        const safeUrl = escapeHtml(s.streamUrl || '#');
+        const safeUser = escapeHtml(s.username || 'Yayıncı');
+        const safePlatform = escapeHtml(s.platform || 'Canlı');
+        const safeTitle = escapeHtml(s.title || 'MC PvP Canlı Yayında!');
+        return `
+          <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs font-mono text-gray-200 hover:text-[#ff4e98] transition-colors">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+            <strong class="text-white hover:text-[#ff4e98]">${safeUser}</strong>
+            <span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] text-rose-300 font-bold uppercase">${safePlatform}</span>
+            <span class="text-gray-400 text-[11px]">${safeTitle}</span>
+          </a>
+        `;
+      }).join('');
+
+      wrapper.classList.remove('hidden');
+      wrapper.classList.add('block');
+    } catch {}
+  }
+
+  refreshLiveStreams();
+  setInterval(() => {
+    if (!document.hidden) refreshLiveStreams();
+  }, 60000);
+</script>
