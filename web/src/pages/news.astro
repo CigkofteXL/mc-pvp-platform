@@ -1,0 +1,388 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { API_BASE } from '../lib/api';
+
+export const prerender = false;
+
+export interface NewsItem {
+  id: number;
+  title: string;
+  summary: string;
+  category: 'Turnuva' | 'Güncelleme' | 'Oynanış' | 'Topluluk' | 'Duyuru' | string;
+  author: string;
+  authorRole?: string;
+  source?: 'Yönetim Paneli' | 'Discord' | 'Sistem' | string;
+  date: string;
+  isPinned?: boolean;
+  prizePool?: string;
+  actionUrl?: string;
+}
+
+export interface MatchLogItem {
+  id: string;
+  mode: string;
+  scenarios: string[];
+  date: string;
+  duration: string;
+  totalPlayers: number;
+  winner: string;
+  winnerAvatar?: string;
+  winnerKills: number;
+  topKiller: string;
+  logs: string[];
+}
+
+// 1. C# API'den Haberleri Çek (Sabitlenen üstte, ardından en yeni)
+let newsList: NewsItem[] = [];
+
+try {
+  const res = await fetch(`${API_BASE}/api/news`);
+  if (res.ok) {
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      newsList = data.sort((a, b) => {
+        const pinDiff = Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned));
+        return pinDiff !== 0 ? pinDiff : (b.id ?? 0) - (a.id ?? 0);
+      });
+    }
+  }
+} catch (err) {
+  console.error('Haberler API bağlantı uyarısı:', err);
+}
+
+// 2. C# API'den Maç Loglarını Çek
+let matchLogs: MatchLogItem[] = [];
+let isMatchesFromApi = false;
+
+try {
+  const res = await fetch(`${API_BASE}/api/matches/logs`);
+  if (res.ok) {
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      matchLogs = data;
+      isMatchesFromApi = true;
+    }
+  }
+} catch (err) {
+  console.error('Maç logları API bağlantı uyarısı:', err);
+}
+
+const featuredNews = newsList.length > 0 ? newsList[0] : null;
+const otherNews = featuredNews ? newsList.filter((n) => n.id !== featuredNews.id) : [];
+
+const isTournamentNews = featuredNews
+  ? (featuredNews.category || '').toLowerCase().includes('turnuva') || Boolean(featuredNews.prizePool)
+  : false;
+
+const getCategoryBadge = (category: string) => {
+  const key = (category || '').toLowerCase();
+  if (key.includes('turnuva')) return 'bg-[#ff4e98]/20 text-[#ff4e98] border-[#ff4e98]/40 shadow-sm shadow-[#ff4e98]/20';
+  if (key.includes('güncelleme') || key.includes('yama')) return 'bg-cyan-500/20 text-cyan-400 border-cyan-500/40 shadow-sm shadow-cyan-500/20';
+  if (key.includes('oynanış') || key.includes('uhc')) return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 shadow-sm shadow-emerald-500/20';
+  return 'bg-amber-500/20 text-amber-400 border-amber-500/40 shadow-sm shadow-amber-500/20';
+};
+
+const getSourceBadge = (source?: string) => {
+  const s = (source || 'Yönetim Paneli').toLowerCase();
+  if (s.includes('discord')) return { label: 'Discord Duyurusu', classes: 'bg-[#5865F2]/15 text-[#5865F2] border-[#5865F2]/30' };
+  if (s.includes('sistem')) return { label: 'Sistem Yaması', classes: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' };
+  return { label: 'Resmi Yönetim', classes: 'bg-purple-500/15 text-purple-300 border-purple-500/30' };
+};
+
+const extractWinnerNick = (winner: string, avatarField?: string) => {
+  if (avatarField) return avatarField;
+  if (winner.includes('(')) {
+    const inside = winner.split('(')[1]?.split('+')[0]?.replace(')', '').trim();
+    if (inside) return inside;
+  }
+  return winner.split(' ')[0].trim();
+};
+---
+
+<BaseLayout
+  title="Haberler & Maç Logları — MC PvP Platform"
+  description="MC PvP Platform sunucu duyuruları, UHC turnuvaları ve geçmiş maç log kayıtları."
+>
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-12 relative z-10">
+    
+    <!-- BÖLÜM 1: Başlık & Giriş -->
+    <div class="mb-12 text-center sm:text-left border-b border-white/[0.08] pb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#ff4e98]/10 border border-[#ff4e98]/30 text-[#ff4e98] text-xs font-mono font-bold uppercase tracking-wider mb-3 shadow-md shadow-[#ff4e98]/10">
+          <span class="material-symbols-outlined text-sm">campaign</span>
+          Network Intelligence
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
+          Haberler & <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#ff4e98] to-[#9b27ff]">Duyurular</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-gray-400 mt-2 max-w-xl">
+          Resmi yönetim bültenleri, Discord duyuruları, yama notları ve sunucu maç log arşivi.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto font-mono text-xs">
+        <a href="#haberler" class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 hover:border-[#ff4e98]/50 text-white transition-all flex items-center gap-1.5 active:scale-95">
+          <span class="material-symbols-outlined text-sm text-[#ff4e98]">newspaper</span>
+          <span>Bülten ({newsList.length})</span>
+        </a>
+        <a href="#mac-loglari" class="px-4 py-2 rounded-xl bg-purple-500/10 border border-purple-500/20 hover:border-purple-500 text-purple-300 transition-all flex items-center gap-1.5 active:scale-95">
+          <span class="material-symbols-outlined text-sm text-purple-400">terminal</span>
+          <span>Maç Logları ({matchLogs.length})</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- BÖLÜM 2: Güncel Duyuru Kartı veya Boş Durum -->
+    <section id="haberler" class="mb-12">
+      {featuredNews ? (
+        <div style="background-color: #0c0717 !important;" class="relative p-6 sm:p-10 rounded-3xl border border-[#ff4e98]/40 shadow-2xl shadow-[#ff4e98]/10 overflow-hidden group">
+          
+          <div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#ff4e98] to-transparent"></div>
+
+          <div class="flex flex-wrap items-center gap-3 text-xs font-mono mb-4">
+            <span class="px-3 py-1 rounded-lg border text-[11px] font-bold uppercase tracking-wider bg-[#ff4e98]/20 text-[#ff4e98] border-[#ff4e98]/40 shadow-sm shadow-[#ff4e98]/20">
+              {featuredNews.isPinned ? '📌 Sabit Duyuru' : '⚡ Güncel Duyuru'} • {featuredNews.category}
+            </span>
+            <span class={`px-2.5 py-0.5 rounded border text-[10px] font-bold uppercase ${getSourceBadge(featuredNews.source).classes}`}>
+              {getSourceBadge(featuredNews.source).label}
+            </span>
+            <span class="text-gray-400 flex items-center gap-1">
+              <span class="material-symbols-outlined text-xs text-gray-500">calendar_today</span>
+              {featuredNews.date}
+            </span>
+            <span class="text-gray-700">•</span>
+            <span class="text-gray-300 font-bold">{featuredNews.author}</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-black text-white mb-4">
+            {featuredNews.title}
+          </h2>
+
+          <p class="text-xs sm:text-sm text-gray-300 leading-relaxed max-w-4xl whitespace-pre-line">
+            {featuredNews.summary}
+          </p>
+
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-6 mt-8 border-t border-white/5">
+            <div class="flex items-center gap-6 text-xs font-mono text-gray-400">
+              {featuredNews.prizePool && (
+                <span>Ödül Havuzu: <strong class="text-emerald-400">{featuredNews.prizePool}</strong></span>
+              )}
+              <span>Yayınlayan: <strong class="text-white">{featuredNews.author}</strong></span>
+              <span>Durum: <strong class="text-[#ff4e98]">Güncel</strong></span>
+            </div>
+
+            {isTournamentNews && (
+              <a 
+                href={featuredNews.actionUrl || '/tournaments'} 
+                class="bg-gradient-to-r from-[#ff4e98] to-[#d9196a] hover:brightness-110 text-white text-xs font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-[#ff4e98]/25 flex items-center gap-2 active:scale-95">
+                <span>Turnuvaya Git</span>
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+              </a>
+            )}
+          </div>
+
+        </div>
+      ) : (
+        <div style="background-color: #0c0717 !important;" class="p-10 rounded-3xl border border-white/[0.08] text-center font-mono space-y-2">
+          <span class="material-symbols-outlined text-3xl text-gray-600">newspaper</span>
+          <h3 class="text-base font-bold text-white">Henüz Haber veya Duyuru Yok</h3>
+          <p class="text-xs text-gray-400 max-w-md mx-auto">
+            Yönetim ekibi tarafından yayınlanmış güncel bir duyuru bulunmuyor. Yeni duyurular yayınlandığında burada görüntülenecektir.
+          </p>
+        </div>
+      )}
+    </section>
+
+    <!-- BÖLÜM 3: Geçmiş Duyurular & Haberler -->
+    {otherNews.length > 0 && (
+      <section class="mb-20">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <h3 class="text-lg font-black text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#ff4e98]"></span>
+            Geçmiş Haberler & Duyurular
+          </h3>
+
+          <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+            <button data-filter="all" class="news-filter-btn px-3 py-1.5 rounded-xl bg-[#ff4e98] text-white font-bold cursor-pointer transition-all">Tümü</button>
+            <button data-filter="Güncelleme" class="news-filter-btn px-3 py-1.5 rounded-xl bg-white/5 text-gray-400 hover:text-white cursor-pointer transition-all">Güncelleme</button>
+            <button data-filter="Turnuva" class="news-filter-btn px-3 py-1.5 rounded-xl bg-white/5 text-gray-400 hover:text-white cursor-pointer transition-all">Turnuva</button>
+            <button data-filter="Oynanış" class="news-filter-btn px-3 py-1.5 rounded-xl bg-white/5 text-gray-400 hover:text-white cursor-pointer transition-all">Oynanış</button>
+            <button data-filter="Topluluk" class="news-filter-btn px-3 py-1.5 rounded-xl bg-white/5 text-gray-400 hover:text-white cursor-pointer transition-all">Topluluk</button>
+          </div>
+        </div>
+
+        <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {otherNews.map((news) => {
+            const srcBadge = getSourceBadge(news.source);
+            return (
+              <article data-category={news.category} style="background-color: #0c0717 !important;" class="news-card p-6 rounded-2xl border border-white/[0.08] hover:border-[#ff4e98]/40 transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1 hover:shadow-xl hover:shadow-[#ff4e98]/5">
+                <div>
+                  <div class="flex items-center justify-between text-xs font-mono mb-3 gap-2">
+                    <span class={`px-2.5 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider ${getCategoryBadge(news.category)}`}>
+                      {news.category}
+                    </span>
+                    <span class={`px-2 py-0.5 rounded border text-[9px] font-bold uppercase ${srcBadge.classes}`}>
+                      {srcBadge.label}
+                    </span>
+                  </div>
+
+                  <h4 class="text-base font-bold text-white group-hover:text-[#ff4e98] transition-colors mb-2.5">
+                    {news.title}
+                  </h4>
+
+                  <p class="text-xs text-gray-400 leading-relaxed whitespace-pre-line">
+                    {news.summary}
+                  </p>
+                </div>
+
+                <div class="pt-5 mt-5 border-t border-white/5 flex items-center justify-between text-xs font-mono">
+                  <div class="flex items-center gap-2">
+                    <img 
+                      src={`https://mc-heads.net/avatar/${encodeURIComponent(news.author)}/24`} 
+                      alt={news.author}
+                      class="w-5 h-5 rounded border border-white/10"
+                      onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/24'"
+                    />
+                    <span class="text-gray-300 text-[11px] font-bold">{news.author}</span>
+                  </div>
+                  <span class="text-gray-500 text-[10px]">{news.date}</span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    <!-- BÖLÜM 4: ESKİ MAÇLAR & LOGLARI -->
+    <section id="mac-loglari" class="pt-6 border-t border-white/[0.08]">
+      
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-mono font-bold uppercase tracking-wider mb-2">
+            <span class="material-symbols-outlined text-sm">history_edu</span>
+            Match Archive
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">
+            Son UHC Maçları & <span class="text-purple-400">Ölüm Logları</span>
+          </h2>
+          <p class="text-xs text-gray-400 mt-1">Sunucuda tamamlanan son maçların şampiyonları, istatistikleri ve ölüm dökümleri.</p>
+        </div>
+        
+        <span class="text-xs font-mono text-gray-400 self-start sm:self-auto px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/5 flex items-center gap-2">
+          <span class={`w-2 h-2 rounded-full ${isMatchesFromApi ? 'bg-emerald-400 animate-pulse' : 'bg-purple-400'}`}></span>
+          <span>Canlı Arşiv • {matchLogs.length} Karşılaşma</span>
+        </span>
+      </div>
+
+      {matchLogs.length > 0 ? (
+        <div class="space-y-6">
+          {matchLogs.map((match) => {
+            const avatarNick = extractWinnerNick(match.winner, match.winnerAvatar);
+            return (
+              <div style="background-color: #090611 !important;" class="rounded-2xl border border-white/[0.09] hover:border-purple-500/40 transition-all overflow-hidden">
+                
+                <div class="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5">
+                  
+                  <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-300 font-mono font-black text-xs flex-shrink-0">
+                      UHC
+                    </div>
+
+                    <div>
+                      <div class="flex items-center gap-2.5">
+                        <span class="font-mono text-sm font-black text-white">{match.id}</span>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-gray-300 font-bold">{match.mode}</span>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20">{match.totalPlayers} Oyuncu</span>
+                      </div>
+                      <div class="text-[11px] font-mono text-gray-500 mt-0.5">
+                        {match.date} • Süre: {match.duration} • En Çok Kill: <span class="text-gray-300">{match.topKiller}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    {(match.scenarios || []).map((sc) => (
+                      <span class="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-black/50 border border-white/10 text-gray-300">
+                        {sc}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div class="flex items-center gap-3">
+                    <img 
+                      src={`https://mc-heads.net/avatar/${encodeURIComponent(avatarNick)}/40`} 
+                      alt={match.winner}
+                      class="w-10 h-10 rounded-xl border border-yellow-500/30 bg-black/40 p-0.5"
+                      onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/40'"
+                    />
+                    <div class="text-right sm:text-left">
+                      <div class="text-[10px] font-mono text-yellow-400 font-bold uppercase tracking-wider flex items-center gap-1">
+                        <span class="material-symbols-outlined text-xs">emoji_events</span>
+                        Şampiyon
+                      </div>
+                      <div class="font-mono text-xs font-bold text-white">{match.winner}</div>
+                      <div class="text-[10px] font-mono text-gray-500">{match.winnerKills} Kill</div>
+                    </div>
+                  </div>
+
+                </div>
+
+                <div style="background-color: #040207 !important;" class="p-4 sm:p-5 font-mono text-xs text-gray-400 space-y-1.5 border-t border-white/5">
+                  <div class="text-[10px] uppercase tracking-widest text-purple-400/80 font-bold pb-1 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
+                    Önemli Karşılaşma Logları
+                  </div>
+                  {(match.logs || []).map((log) => (
+                    <div class="text-gray-300 text-[11px] leading-relaxed font-mono flex items-start gap-2">
+                      <span class="text-purple-400 select-none">❯</span>
+                      <span>{log}</span>
+                    </div>
+                  ))}
+                </div>
+
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div style="background-color: #090611 !important;" class="p-10 rounded-2xl border border-white/[0.08] text-center font-mono space-y-2">
+          <span class="material-symbols-outlined text-3xl text-gray-600">terminal</span>
+          <h3 class="text-base font-bold text-white">Henüz Maç Kaydı Yok</h3>
+          <p class="text-xs text-gray-400 max-w-md mx-auto">
+            Tamamlanmış UHC veya turnuva karşılaşması logu bulunmuyor. Maçlar sona erdiğinde sonuçlar ve ölüm logları otomatik olarak buraya düşecektir.
+          </p>
+        </div>
+      )}
+
+    </section>
+
+  </main>
+
+  <script>
+    const filterBtns = document.querySelectorAll('.news-filter-btn');
+    const newsCards = document.querySelectorAll('.news-card');
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const filter = btn.getAttribute('data-filter') || 'all';
+
+        filterBtns.forEach((b) => {
+          b.classList.remove('bg-[#ff4e98]', 'text-white', 'font-bold');
+          b.classList.add('bg-white/5', 'text-gray-400');
+        });
+        btn.classList.add('bg-[#ff4e98]', 'text-white', 'font-bold');
+        btn.classList.remove('bg-white/5', 'text-gray-400');
+
+        newsCards.forEach((card) => {
+          const cat = card.getAttribute('data-category') || '';
+          if (filter === 'all' || cat.toLowerCase() === filter.toLowerCase()) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+  </script>
+</BaseLayout>
