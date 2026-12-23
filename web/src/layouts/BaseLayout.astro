@@ -1,0 +1,156 @@
+---
+import '../styles/global.css';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import LiveStreamTicker from '../components/LiveStreamTicker.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+  ogType?: string;
+  selectionClass?: string;
+  bodyBg?: string;
+  showNavbar?: boolean;
+  showFooter?: boolean;
+  includeBanner?: boolean;
+  ambientPreset?: 'default' | 'amber' | 'cyan' | 'emerald' | 'red';
+}
+
+const {
+  title,
+  description = "MC PvP Platform — Rekabetçi Minecraft UHC ve PvP topluluğu.",
+  ogImage = '/assets/images/og-banner.png',
+  ogType = 'website',
+  selectionClass = 'selection:bg-[#ff4e98] selection:text-white',
+  bodyBg = '#050308',
+  showNavbar = true,
+  showFooter = true,
+  includeBanner = false,
+  ambientPreset = 'default'
+} = Astro.props;
+
+const isHomePage = Astro.url.pathname === '/';
+const canonicalUrl = Astro.url.href;
+const absoluteOgImage = ogImage.startsWith('http://') || ogImage.startsWith('https://')
+  ? ogImage
+  : `${Astro.url.origin}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`;
+
+const ambientGlows: Record<string, { top: string; left: string; right?: string }> = {
+  default: {
+    top: 'bg-[#ff4e98]/15',
+    left: 'bg-[#6d28d9]/20',
+    right: 'bg-[#00dbe9]/12'
+  },
+  amber: {
+    top: 'bg-amber-500/12',
+    left: 'bg-rose-600/10'
+  },
+  cyan: {
+    top: 'bg-cyan-500/12',
+    left: 'bg-blue-600/10'
+  },
+  emerald: {
+    top: 'bg-emerald-500/12',
+    left: 'bg-pink-600/10'
+  },
+  red: {
+    top: 'bg-red-600/12',
+    left: 'bg-amber-500/10'
+  }
+};
+
+const glow = ambientGlows[ambientPreset] || ambientGlows.default;
+---
+
+<!DOCTYPE html>
+<html class="dark scroll-smooth" lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta name="theme-color" content="#ff4e98" />
+  <link rel="canonical" href={canonicalUrl} />
+
+  <!-- OpenGraph / Discord Embed -->
+  <meta property="og:site_name" content="MC PvP Platform" />
+  <meta property="og:type" content={ogType} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonicalUrl} />
+  <meta property="og:image" content={absoluteOgImage} />
+  <meta property="og:locale" content="tr_TR" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={absoluteOgImage} />
+
+  <link rel="icon" type="image/png" href="/assets/images/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+
+  <slot name="head" />
+
+  <style is:global>
+    html, body {
+      background-color: #050308 !important;
+      color: #f3f4f6 !important;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    .bg-grid {
+      background-size: 48px 48px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    }
+
+    .glass-panel {
+      background: rgba(15, 11, 26, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-panel:hover {
+      border-color: rgba(255, 78, 152, 0.35);
+    }
+  </style>
+</head>
+
+<body
+  style={`background-color: ${bodyBg} !important;`}
+  class={`min-h-screen flex flex-col relative overflow-x-hidden ${selectionClass}`}
+>
+  <!-- Arka Plan Efektleri -->
+  <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+    {includeBanner && (
+      <>
+        <div
+          class="w-full h-full bg-cover bg-center opacity-25 scale-105"
+          style="background-image: url('/assets/images/banner-new.png');"
+        ></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#08060d] via-[#08060d]/80 to-[#08060d]"></div>
+      </>
+    )}
+    <div class="absolute inset-0 bg-grid"></div>
+    <div class={`absolute -top-32 left-1/2 -translate-x-1/2 w-[800px] h-[420px] ${glow.top} blur-[170px] rounded-full`}></div>
+    <div class={`absolute top-1/2 -left-40 w-[520px] h-[520px] ${glow.left} blur-[180px] rounded-full`}></div>
+    {glow.right && (
+      <div class={`absolute top-2/3 -right-40 w-[480px] h-[480px] ${glow.right} blur-[170px] rounded-full`}></div>
+    )}
+  </div>
+
+  {showNavbar && <Navbar />}
+  {isHomePage && <LiveStreamTicker />}
+
+  <slot />
+
+  {showFooter && <Footer />}
+</body>
+</html>
