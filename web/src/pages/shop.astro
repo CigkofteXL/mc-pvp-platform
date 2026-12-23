@@ -1,0 +1,939 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+export const prerender = false;
+
+export interface CreditPackage {
+  id: string;
+  amount: string;
+  price: string;
+  bonus: string | null;
+  popular: boolean;
+  shopierUrl: string;
+  itemsatisUrl?: string;
+}
+
+export interface ShopItem {
+  id: string;
+  name: string;
+  category: 'vip' | 'stat' | 'cosmetic';
+  creditPrice: number;
+  billingCycle: 'Aylık (30 Gün)' | 'Tek Kullanımlık' | 'Tek Seferlik (Kalıcı)';
+  tag?: string;
+  popular?: boolean;
+  color?: string;
+  icon?: string;
+  desc: string;
+  features: string[];
+}
+
+// 1. Kredi / Bakiye Yükleme Paketleri (Örnek Ödeme / E-Pin Linkleri)
+const creditPackages: CreditPackage[] = [
+  { id: 'rd-50', amount: '50 Kredi', price: '50 ₺', bonus: null, popular: false, shopierUrl: '#shopier-50', itemsatisUrl: '#itemsatis-50' },
+  { id: 'rd-100', amount: '100 Kredi', price: '100 ₺', bonus: '+10 Bonus Kredi', popular: false, shopierUrl: '#shopier-100', itemsatisUrl: '#itemsatis-100' },
+  { id: 'rd-250', amount: '250 Kredi', price: '250 ₺', bonus: '+35 Bonus Kredi', popular: true, shopierUrl: '#shopier-250', itemsatisUrl: '#itemsatis-250' },
+  { id: 'rd-500', amount: '500 Kredi', price: '500 ₺', bonus: '+100 Bonus Kredi', popular: false, shopierUrl: '#shopier-500', itemsatisUrl: '#itemsatis-500' }
+];
+
+// 2. Aktif Mağaza Ürünleri (Fiyat ve sunucu komutları backend katalog servisinde doğrulanır)
+const shopCatalog: ShopItem[] = [
+  {
+    id: 'vip-iron',
+    name: 'IRON VIP',
+    category: 'vip',
+    creditPrice: 99,
+    billingCycle: 'Aylık (30 Gün)',
+    popular: false,
+    color: '#94a3b8',
+    desc: 'Bekleme sırasında öncelik ve temel lobi ayrıcalıkları.',
+    features: [
+      'Bekleme Sırasında Öncelik (Seviye 1)',
+      'Özel [IRON] Sohbet Tagı',
+      'Lobi Uçuş Yetkisi (/fly)',
+      '1x Sabit Özel Parçacık Efekti'
+    ]
+  },
+  {
+    id: 'vip-revolt',
+    name: 'PRO VIP',
+    category: 'vip',
+    creditPrice: 249,
+    billingCycle: 'Aylık (30 Gün)',
+    popular: true,
+    color: '#ff4e98',
+    desc: 'Tam dolu odalara giriş önceliği ve gelişmiş kozmetik erişimi.',
+    features: [
+      'Bekleme Sırasında Yüksek Öncelik (Dolu Odalara Giriş)',
+      'Özel Renkli [PRO] Tagı',
+      'Tüm Lobi Kozmetikleri Açık',
+      'Özel Ölüm Efekti & Giriş Mesajı',
+      'Özel İsim Rengi Değiştirme'
+    ]
+  },
+  {
+    id: 'vip-champion',
+    name: 'CHAMPION VIP',
+    category: 'vip',
+    creditPrice: 399,
+    billingCycle: 'Aylık (30 Gün)',
+    popular: false,
+    color: '#f59e0b',
+    desc: 'En üst düzey giriş önceliği ve tüm sunucu içi efektler.',
+    features: [
+      'En Yüksek Sıra Önceliği (Anında Giriş)',
+      'Altın Renkli [CHAMPION] Tagı',
+      'Tüm Parçacık, İz ve Ölüm Efektleri',
+      'Özel Sohbet & İsim Rengi',
+      'Lobi Uçuş & Tüm Ayrıcalıklar'
+    ]
+  },
+  {
+    id: 'stat-reset-all',
+    name: 'Genel İstatistik Sıfırlama (Stat Reset)',
+    category: 'stat',
+    creditPrice: 79,
+    billingCycle: 'Tek Kullanımlık',
+    tag: 'TEMİZ BAŞLANGIÇ',
+    popular: true,
+    color: '#38bdf8',
+    icon: 'restart_alt',
+    desc: 'Tüm oyun modlarındaki Kill, Death, Win ve Loss istatistiklerini sıfırlayarak K/D oranına tertemiz bir sayfa aç.',
+    features: [
+      'UHC ve 1v1 Arena İstatistiklerini Sıfırlar',
+      'K/D ve Winrate Oranını Yeniden Başlatır',
+      'Mevcut VIP, Kozmetik ve Bakiyene Dokunmaz'
+    ]
+  },
+  {
+    id: 'stat-kd-shield',
+    name: 'İstatistik & K/D Koruma Bileti',
+    category: 'stat',
+    creditPrice: 119,
+    billingCycle: 'Aylık (30 Gün)',
+    tag: 'İSTATİSTİK KORUMA',
+    popular: false,
+    color: '#10b981',
+    icon: 'shield',
+    desc: 'Isınma maçlarında veya şanssız oyunlarda K/D oranının düşmesini engellemek için oyun içi koruma modu açar.',
+    features: [
+      'Oyun İçi /statkoruma Komutu Erişimi',
+      'Koruma Aktifken Ölüm ve Mağlubiyet İşlenmez',
+      '30 Gün Boyunca İstediğin Zaman Aç/Kapat'
+    ]
+  },
+  {
+    id: 'cos-blood-kill',
+    name: 'Kan Sıçrama Kill Efekti',
+    category: 'cosmetic',
+    creditPrice: 75,
+    billingCycle: 'Tek Seferlik (Kalıcı)',
+    tag: 'Öldürme Efekti',
+    icon: 'swords',
+    desc: 'Bir rakibi alt ettiğinde alanda beliren kalıcı özel vuruş ve parçacık efekti.',
+    features: ['Kalıcı Hesap Kozmetiği']
+  },
+  {
+    id: 'cos-glow-wings',
+    name: 'Özel Parlayan Kanatlar',
+    category: 'cosmetic',
+    creditPrice: 120,
+    billingCycle: 'Tek Seferlik (Kalıcı)',
+    tag: 'Pelerin & Kanat',
+    icon: 'auto_awesome',
+    desc: 'Sunucu lobisinde ve UHC maç başlangıçlarında sırtında parlayan özel kanat efekti.',
+    features: ['Kalıcı Hesap Kozmetiği']
+  },
+  {
+    id: 'cos-chat-color',
+    name: 'Özel Sohbet & İsim Rengi',
+    category: 'cosmetic',
+    creditPrice: 45,
+    billingCycle: 'Tek Seferlik (Kalıcı)',
+    tag: 'Görünüm',
+    icon: 'palette',
+    desc: 'Lobide ve genel sohbette nickini ve yazı rengini istediğin gibi özelleştirme hakkı.',
+    features: ['Kalıcı Hesap Kozmetiği']
+  }
+];
+
+const vipPackages = shopCatalog.filter((i) => i.category === 'vip');
+const statItems = shopCatalog.filter((i) => i.category === 'stat');
+const cosmeticItems = shopCatalog.filter((i) => i.category === 'cosmetic');
+---
+
+<BaseLayout title="Mağaza | MC PvP Platform">
+  <!-- Bildirim Toast'ı -->
+  <div id="market-toast" class="fixed top-24 right-6 z-50 hidden px-5 py-3.5 rounded-2xl text-xs font-mono border shadow-2xl transition-all"></div>
+
+  <!-- Katalog verisini client scriptine güvenli aktarım -->
+  <script id="shop-catalog-data" type="application/json" set:html={JSON.stringify(shopCatalog)}></script>
+
+  <!-- Ana Mağaza Alanı -->
+  <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-10 relative z-10 w-full">
+    
+    <!-- Üst Başlık & Cüzdan Kartı -->
+    <div class="flex flex-col md:flex-row items-center justify-between gap-6 mb-8">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ff4e98]/10 border border-[#ff4e98]/30 text-[#ff4e98] text-xs font-mono font-bold uppercase tracking-wider mb-2">
+          <span class="material-symbols-outlined text-xs">shopping_bag</span>
+          <span>MC PvP Mağazası</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight">
+          VIP, Kozmetik & <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#ff4e98] to-[#9b27ff]">Hediye Mağazası</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-gray-400 mt-1">
+          Kredi yükleyin veya E-Pin kodunuzu bozdurup kendinize ya da arkadaşınıza anında teslimat yapın.
+        </p>
+      </div>
+
+      <!-- Oyuncu Cüzdan Kutusu -->
+      <div style="background-color: #0c0717 !important;" class="w-full md:w-auto p-4 sm:p-5 rounded-2xl border border-white/10 flex items-center justify-between gap-6 shadow-xl">
+        <div class="flex items-center gap-3">
+          <img 
+            id="wallet-avatar"
+            src="https://mc-heads.net/avatar/MHF_Steve/48" 
+            alt="Kullanıcı" 
+            class="w-10 h-10 rounded-xl border border-white/10 bg-black/50"
+          />
+          <div>
+            <span class="text-[10px] font-mono text-gray-400 uppercase tracking-wider block">Giriş Yapılan Hesap</span>
+            <span id="wallet-username" class="text-xs font-black text-white">Giriş Yapılmadı</span>
+            <span id="wallet-role-badge" class="text-[9px] font-mono text-gray-500 block">Oyuncu</span>
+          </div>
+        </div>
+
+        <div class="text-right border-l border-white/10 pl-5">
+          <span class="text-[10px] font-mono text-[#ff4e98] uppercase tracking-wider block font-bold">Bakiye</span>
+          <span class="text-xl font-black text-white font-mono">
+            <span id="wallet-balance">0</span> 
+            <span class="text-xs text-[#ff4e98]">Kredi</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- E-PİN / KUPON KODU KULLANMA BARI -->
+    <div style="background-color: #0c0717 !important;" class="mb-10 p-5 sm:p-6 rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/[0.08] via-[#0c0717] to-[#ff4e98]/[0.06] shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-300 flex items-center justify-center flex-shrink-0">
+          <span class="material-symbols-outlined text-2xl">confirmation_number</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm sm:text-base font-black text-white">E-Pin & Promosyon Kodu Kullan</h2>
+            <span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 uppercase">Anında Bakiye</span>
+          </div>
+          <p class="text-xs font-mono text-gray-400 mt-0.5">
+            Aldığınız E-Pin kodunu veya çekiliş kodunu girerek bakiyenizi anında hesabınıza yükleyin.
+          </p>
+        </div>
+      </div>
+
+      <form id="shop-redeem-form" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 font-mono text-xs lg:min-w-[390px]">
+        <input 
+          id="shop-redeem-input" 
+          type="text" 
+          required
+          placeholder="Kodu girin (Örn: PVP-250-XXXX)" 
+          class="flex-1 bg-black/70 border border-white/15 rounded-xl px-4 py-3 text-white uppercase placeholder-gray-500 focus:outline-none focus:border-amber-400"
+        />
+        <button 
+          id="shop-redeem-btn"
+          type="submit" 
+          class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:brightness-110 text-black font-black uppercase tracking-wider cursor-pointer whitespace-nowrap shadow-lg shadow-amber-500/20 active:scale-95 transition-all">
+          Kodu Kullan
+        </button>
+      </form>
+    </div>
+
+    <!-- Hızlı Kategori Sekmeleri + Sağda Tek Hediye Et Butonu -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-10 font-mono text-xs border-b border-white/5 pb-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="#credit-section" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 transition-all">1. Kredi Yükle</a>
+        <a href="#vip-section" class="px-3.5 py-2 rounded-xl bg-[#ff4e98]/10 hover:bg-[#ff4e98]/20 text-[#ff4e98] border border-[#ff4e98]/30 font-bold transition-all">2. VIP Paketleri</a>
+        <a href="#stat-section" class="px-3.5 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold transition-all">3. Stat Reset & Koruma</a>
+        <a href="#cosmetics-section" class="px-3.5 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold transition-all">4. Kozmetikler & Efektler</a>
+      </div>
+
+      <button 
+        id="btn-open-global-gift"
+        type="button"
+        class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-[#ff4e98]/20 hover:from-amber-500/30 hover:to-[#ff4e98]/30 border border-amber-500/40 text-amber-300 font-bold transition-all active:scale-95 flex items-center gap-2 cursor-pointer shadow-lg shadow-amber-500/10">
+        <span class="material-symbols-outlined text-base">redeem</span>
+        <span>Arkadaşına Hediye Et</span>
+      </button>
+    </div>
+
+    <!-- BÖLÜM 1: BAKİYE YÜKLEME PAKETLERİ -->
+    <div id="credit-section" class="mb-16">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between pb-3 border-b border-white/5 mb-6 gap-1">
+        <div>
+          <span class="text-[10px] font-mono text-[#ff4e98] font-bold uppercase tracking-wider">Adım 1 • Cüzdan</span>
+          <h2 class="text-lg font-black text-white">Hesaba Kredi Yükle</h2>
+        </div>
+        <span class="text-xs font-mono text-gray-400">1 TL = 1 Kredi • 7/24 Otomatik Teslimat</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {creditPackages.map((pkg) => (
+          <div style="background-color: #0c0717 !important;" class={`rounded-2xl border p-5 flex flex-col justify-between relative transition-all duration-300 hover:-translate-y-1 ${pkg.popular ? 'border-[#ff4e98]/50 shadow-lg shadow-[#ff4e98]/10' : 'border-white/[0.08] hover:border-white/20'}`}>
+            {pkg.popular && (
+              <span class="absolute -top-2.5 right-4 bg-gradient-to-r from-[#ff4e98] to-[#9b27ff] text-white text-[9px] font-mono font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-md">
+                Avantajlı
+              </span>
+            )}
+            <div>
+              <div class="flex items-baseline justify-between mb-1">
+                <span class="text-xl font-black text-white font-mono">{pkg.amount}</span>
+                <span class="text-xs font-mono text-gray-400">{pkg.price}</span>
+              </div>
+              {pkg.bonus ? (
+                <span class="inline-block text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded mb-4">
+                  {pkg.bonus}
+                </span>
+              ) : (
+                <span class="inline-block text-[10px] font-mono text-gray-500 mb-4">Standart Paket</span>
+              )}
+            </div>
+
+            <div class="space-y-2">
+              <a 
+                href={pkg.shopierUrl} 
+                class={`w-full py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-center transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5 ${
+                  pkg.popular 
+                    ? 'bg-gradient-to-r from-[#ff4e98] to-[#e01e74] text-white hover:brightness-110 shadow-[#ff4e98]/20' 
+                    : 'bg-white/10 hover:bg-white/15 text-white border border-white/10'
+                }`}>
+                <span class="material-symbols-outlined text-xs">credit_card</span>
+                <span>Kart ile Yükle</span>
+              </a>
+
+              <a 
+                href={pkg.itemsatisUrl || '#epin'} 
+                class="w-full py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-mono font-bold text-[11px] uppercase tracking-wider text-center transition-all flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-xs">confirmation_number</span>
+                <span>E-Pin Al</span>
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- BÖLÜM 2: VIP ÜYELİKLER -->
+    <div id="vip-section" class="mb-16">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between pb-3 border-b border-white/5 mb-6 gap-2">
+        <div>
+          <span class="text-[10px] font-mono text-[#ff4e98] font-bold uppercase tracking-wider">Sunucu İçi Rütbeler & Sıra Önceliği</span>
+          <h2 class="text-lg font-black text-white">VIP Üyelik Paketleri (30 Gün)</h2>
+        </div>
+        <span class="text-xs font-mono text-gray-400">Kredi ile Anında Aktif Edilir</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        {vipPackages.map((vip) => (
+          <div style="background-color: #0c0717 !important;" class={`rounded-3xl border p-7 flex flex-col justify-between relative transition-all duration-300 hover:-translate-y-1.5 ${vip.popular ? 'border-[#ff4e98]/50 shadow-2xl shadow-[#ff4e98]/15 md:-translate-y-2' : 'border-white/[0.08] hover:border-white/20'}`}>
+            {vip.popular && (
+              <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#ff4e98] to-[#9b27ff] text-white text-[9px] font-mono font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
+                En Çok Seçilen
+              </span>
+            )}
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-lg font-black tracking-tight" style={`color: ${vip.color}`}>
+                  {vip.name}
+                </h3>
+                <span class="text-[10px] font-mono text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">
+                  30 Gün
+                </span>
+              </div>
+
+              <div class="flex items-baseline gap-1.5 mb-5">
+                <span class="text-3xl font-black text-white font-mono">{vip.creditPrice}</span>
+                <span class="text-xs font-mono text-[#ff4e98] font-bold">KREDİ</span>
+              </div>
+
+              <ul class="space-y-3 text-xs text-gray-300 mb-6 border-t border-white/5 pt-5 font-mono">
+                {vip.features.map((feat) => (
+                  <li class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-emerald-400 text-sm">check_circle</span>
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <button 
+              type="button"
+              data-item-json={JSON.stringify(vip)}
+              class="open-purchase-modal-btn w-full py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer bg-gradient-to-r from-[#ff4e98] to-[#e01e74] text-white shadow-[#ff4e98]/20 hover:brightness-110">
+              <span class="material-symbols-outlined text-sm">shopping_cart</span>
+              <span>Krediyle Aktif Et</span>
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- BÖLÜM 3: STAT RESET & İSTATİSTİK KORUMA -->
+    <div id="stat-section" class="mb-16">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between pb-3 border-b border-white/5 mb-6 gap-2">
+        <div>
+          <span class="text-[10px] font-mono text-cyan-400 font-bold uppercase tracking-wider">Sıralama & İstatistik Kontrolü</span>
+          <h2 class="text-xl font-black text-white">Stat Reset & K/D Koruma</h2>
+        </div>
+        <span class="text-xs font-mono text-gray-400">Anında Sunucuya İşlenir</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {statItems.map((item) => (
+          <div style="background-color: #0c0717 !important;" class={`p-6 sm:p-7 rounded-3xl border flex flex-col justify-between relative transition-all duration-300 hover:-translate-y-1 ${item.popular ? 'border-cyan-500/45 shadow-2xl shadow-cyan-500/10' : 'border-white/[0.08] hover:border-emerald-500/40'}`}>
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <span class="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-lg bg-white/5 border border-white/10" style={`color: ${item.color}`}>
+                  {item.tag}
+                </span>
+                <span class="text-[10px] font-mono text-gray-400 bg-white/5 px-2.5 py-1 rounded-full border border-white/10">
+                  {item.billingCycle}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center flex-shrink-0" style={`color: ${item.color}`}>
+                  <span class="material-symbols-outlined text-2xl">{item.icon || 'analytics'}</span>
+                </div>
+                <h3 class="text-lg font-black text-white">{item.name}</h3>
+              </div>
+
+              <p class="text-xs text-gray-400 leading-relaxed mb-5">{item.desc}</p>
+
+              <ul class="space-y-2 text-xs text-gray-300 font-mono mb-6 border-t border-white/5 pt-4">
+                {item.features.map((f) => (
+                  <li class="flex items-start gap-2">
+                    <span class="material-symbols-outlined text-emerald-400 text-sm mt-0.5">check_circle</span>
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div class="flex items-center justify-between pt-4 border-t border-white/5 gap-3">
+              <div>
+                <span class="text-2xl font-black text-white font-mono">{item.creditPrice}</span>
+                <span class="text-xs font-mono text-[#ff4e98] font-bold ml-1">Kredi</span>
+              </div>
+              <button 
+                type="button"
+                data-item-json={JSON.stringify(item)}
+                class="open-purchase-modal-btn px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-mono text-xs font-black uppercase tracking-wider shadow-lg cursor-pointer active:scale-95">
+                Satın Al
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- BÖLÜM 4: DOĞRUDAN KOZMETİKLER & EFEKTLER -->
+    <div id="cosmetics-section" class="mb-14">
+      <div class="pb-3 border-b border-white/5 mb-6">
+        <span class="text-[10px] font-mono text-purple-400 font-bold uppercase tracking-wider">Kişiselleştirme (Kalıcı)</span>
+        <h2 class="text-lg font-black text-white">Doğrudan Kozmetikler & Efektler</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {cosmeticItems.map((item) => (
+          <div style="background-color: #0c0717 !important;" class="rounded-2xl border border-white/[0.08] p-5 flex flex-col justify-between hover:border-purple-500/40 transition-all">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-lg">{item.icon}</span>
+                </div>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-gray-400 border border-white/5">
+                  {item.tag}
+                </span>
+              </div>
+
+              <h3 class="text-sm font-black text-white mb-1">{item.name}</h3>
+              <p class="text-xs text-gray-400 leading-relaxed mb-4">{item.desc}</p>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-white/5 gap-2">
+              <span class="text-sm font-black text-white font-mono">{item.creditPrice} <span class="text-[10px] text-[#ff4e98]">Kredi</span></span>
+              <button 
+                type="button" 
+                data-item-json={JSON.stringify(item)}
+                class="open-purchase-modal-btn px-3.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono font-bold text-gray-200 transition-colors cursor-pointer">
+                Satın Al
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- GÜVENLİK VE TESLİMAT BİLGİLENDİRMESİ -->
+    <div style="background-color: #0c0717 !important;" class="border border-white/5 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400 font-mono">
+      <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-emerald-400 text-xl">verified_user</span>
+        <span>Kredi yüklemeleri 256-Bit SSL ödeme altyapısı ve E-Pin güvencesiyle işlenir.</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-cyan-400 text-xl">bolt</span>
+        <span>Satın alınan ve hediye edilen tüm ürünler emir kuyruğu (Bridge) ile anında tanımlanır.</span>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- SATIN ALMA & HEDİYE ETME ONAY MODALI -->
+  <div id="purchase-confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div style="background-color: #0c0717 !important;" class="w-full max-w-md rounded-3xl border border-white/15 p-6 sm:p-7 shadow-2xl space-y-5">
+      
+      <div class="flex items-center justify-between border-b border-white/10 pb-4">
+        <div>
+          <span id="modal-item-cycle" class="text-[10px] font-mono font-bold uppercase text-[#ff4e98]">Paket</span>
+          <h3 id="modal-item-name" class="text-lg font-black text-white mt-0.5">Paket Adı</h3>
+        </div>
+        <button id="btn-close-purchase-modal" type="button" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white flex items-center justify-center cursor-pointer">
+          <span class="material-symbols-outlined text-base">close</span>
+        </button>
+      </div>
+
+      <!-- HEDİYE MODU: ÜRÜN SEÇİCİ & ALICI NİCK GİRİŞİ -->
+      <div id="modal-gift-wrapper" class="hidden p-4 rounded-2xl bg-amber-500/10 border border-amber-500/35 space-y-3 font-mono text-xs">
+        <div>
+          <label for="modal-gift-item-select" class="flex items-center gap-1.5 text-amber-300 font-bold mb-1.5">
+            <span class="material-symbols-outlined text-sm">inventory_2</span>
+            <span>Hediye Edilecek Ürünü Seçin</span>
+          </label>
+          <select 
+            id="modal-gift-item-select" 
+            class="w-full bg-black/80 border border-amber-500/40 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-amber-300">
+            <optgroup label="VIP Üyelikler (30 Gün)">
+              {vipPackages.map((item) => (
+                <option value={item.id}>{item.name} — {item.creditPrice} Kredi</option>
+              ))}
+            </optgroup>
+            <optgroup label="Stat Reset & Koruma">
+              {statItems.map((item) => (
+                <option value={item.id}>{item.name} — {item.creditPrice} Kredi</option>
+              ))}
+            </optgroup>
+            <optgroup label="Kozmetikler & Efektler">
+              {cosmeticItems.map((item) => (
+                <option value={item.id}>{item.name} — {item.creditPrice} Kredi</option>
+              ))}
+            </optgroup>
+          </select>
+        </div>
+
+        <div>
+          <label for="modal-gift-target" class="flex items-center gap-1.5 text-amber-300 font-bold mb-1.5">
+            <span class="material-symbols-outlined text-sm">redeem</span>
+            <span>Hediye Gönderilecek Oyuncu (Minecraft Nick)</span>
+          </label>
+          <input 
+            id="modal-gift-target" 
+            type="text" 
+            placeholder="Örn: PlayerName" 
+            autocomplete="off"
+            class="w-full bg-black/80 border border-amber-500/40 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-amber-300"
+          />
+        </div>
+        <span class="text-[10px] text-amber-200/80 block">Ücret senin bakiyenden düşer, seçtiğin ürün doğrudan yazdığın oyuncuya teslim edilir.</span>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-black/50 border border-white/10 space-y-2.5 font-mono text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-gray-400">Ödeyen Hesap:</span>
+          <strong id="modal-buyer-name" class="text-white">Oyuncu</strong>
+        </div>
+        <div id="modal-receiver-row" class="hidden flex items-center justify-between">
+          <span class="text-amber-300">Teslim Alacak Oyuncu:</span>
+          <strong id="modal-receiver-name" class="text-amber-300">-</strong>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-gray-400">Paket Ücreti:</span>
+          <strong id="modal-item-price" class="text-[#ff4e98]">0 Kredi</strong>
+        </div>
+        <div class="flex items-center justify-between border-t border-white/5 pt-2">
+          <span class="text-gray-400">İşlem Sonrası Bakiyeniz:</span>
+          <strong id="modal-remaining-balance" class="text-emerald-400">0 Kredi</strong>
+        </div>
+      </div>
+
+      <!-- CREATOR KODU (OPSİYONEL) -->
+      <div class="p-3 rounded-xl bg-black/50 border border-amber-500/25 space-y-1.5 font-mono text-xs">
+        <label for="modal-creator-code" class="text-[10px] text-amber-300 font-bold uppercase block">
+          İçerik Üreticisi Destek Kodu (Opsiyonel)
+        </label>
+        <div class="flex gap-2">
+          <input
+            id="modal-creator-code"
+            type="text"
+            placeholder="Örn: CREATOR"
+            autocomplete="off"
+            class="flex-1 bg-black/70 border border-white/10 rounded-lg px-3 py-2 text-white uppercase focus:outline-none focus:border-amber-400"
+          />
+          <button id="btn-check-creator-code" type="button" class="px-3 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold cursor-pointer">
+            Doğrula
+          </button>
+        </div>
+        <span id="modal-creator-status" class="text-[10px] text-gray-400 block"></span>
+      </div>
+
+      <label class="flex items-start gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/10 cursor-pointer select-none">
+        <input id="modal-confirm-checkbox" type="checkbox" class="mt-0.5 accent-[#ff4e98] w-4 h-4 rounded cursor-pointer" />
+        <span id="modal-confirm-text" class="text-[11px] font-mono text-gray-300 leading-relaxed">
+          <a href="/sales-policy" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="text-[#ff4e98] hover:underline font-bold">Satış Politikası </a>
+          ve 
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="text-cyan-400 hover:underline font-bold"> Gizlilik Politikası</a>'nı okudum, kabul ediyorum. Paket içeriğini ve bakiyemden düşüleceğini onaylıyorum. Dijital teslimatlarda iade yapılamaz.
+        </span>
+      </label>
+
+      <div class="flex items-center gap-3 pt-1">
+        <button id="btn-cancel-purchase" type="button" class="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 font-mono text-xs font-bold cursor-pointer">
+          Vazgeç
+        </button>
+        <button id="btn-execute-purchase" type="button" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#ff4e98] to-[#e01e74] hover:brightness-110 text-white font-mono text-xs font-black uppercase tracking-wider shadow-lg shadow-[#ff4e98]/25 cursor-pointer disabled:opacity-40">
+          Onayla & Satın Al
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    import { apiFetch, getStoredUser, getToken } from '../lib/api';
+
+    const token = getToken();
+    const currentUser = getStoredUser();
+
+    const catalogEl = document.getElementById('shop-catalog-data');
+    const shopCatalog: any[] = catalogEl?.textContent ? JSON.parse(catalogEl.textContent) : [];
+
+    const walletAvatar = document.getElementById('wallet-avatar') as HTMLImageElement;
+    const walletUsername = document.getElementById('wallet-username');
+    const walletRoleBadge = document.getElementById('wallet-role-badge');
+    const walletBalance = document.getElementById('wallet-balance');
+    const toast = document.getElementById('market-toast');
+
+    const purchaseModal = document.getElementById('purchase-confirm-modal');
+    const modalItemCycle = document.getElementById('modal-item-cycle');
+    const modalItemName = document.getElementById('modal-item-name');
+    const modalBuyerName = document.getElementById('modal-buyer-name');
+    const modalReceiverRow = document.getElementById('modal-receiver-row');
+    const modalReceiverName = document.getElementById('modal-receiver-name');
+    const modalGiftWrapper = document.getElementById('modal-gift-wrapper');
+    const modalGiftItemSelect = document.getElementById('modal-gift-item-select') as HTMLSelectElement;
+    const modalGiftTarget = document.getElementById('modal-gift-target') as HTMLInputElement;
+    const modalItemPrice = document.getElementById('modal-item-price');
+    const modalRemainingBalance = document.getElementById('modal-remaining-balance');
+    const modalCreatorCode = document.getElementById('modal-creator-code') as HTMLInputElement;
+    const modalCreatorStatus = document.getElementById('modal-creator-status');
+    const modalCheckbox = document.getElementById('modal-confirm-checkbox') as HTMLInputElement;
+    const btnExecutePurchase = document.getElementById('btn-execute-purchase') as HTMLButtonElement;
+
+    let userBalance = 0;
+    let selectedShopItem: any = null;
+    let isGiftMode = false;
+
+    const showToast = (msg: string, type: 'success' | 'error') => {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.className = type === 'success'
+        ? 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 shadow-2xl backdrop-blur-xl'
+        : 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-rose-500/40 bg-rose-500/10 text-rose-300 shadow-2xl backdrop-blur-xl';
+
+      setTimeout(() => { toast.className = 'hidden'; }, 4500);
+    };
+
+    const resetCreatorCodeField = () => {
+      if (modalCreatorCode) modalCreatorCode.value = '';
+      if (modalCreatorStatus) {
+        modalCreatorStatus.textContent = '';
+        modalCreatorStatus.className = 'text-[10px] text-gray-400 block';
+      }
+    };
+
+    const updateModalPricing = () => {
+      if (!selectedShopItem) return;
+      const remaining = userBalance - selectedShopItem.creditPrice;
+
+      if (modalItemCycle) {
+        modalItemCycle.textContent = isGiftMode
+          ? `🎁 Hediye Gönderimi • ${selectedShopItem.billingCycle}`
+          : selectedShopItem.billingCycle;
+      }
+      if (modalItemName) modalItemName.textContent = selectedShopItem.name;
+      if (modalItemPrice) modalItemPrice.textContent = `${selectedShopItem.creditPrice} Kredi`;
+
+      if (modalRemainingBalance) {
+        if (remaining < 0) {
+          modalRemainingBalance.textContent = `Yetersiz Bakiye (${remaining} Kredi)`;
+          modalRemainingBalance.className = 'text-rose-400 font-bold';
+        } else {
+          modalRemainingBalance.textContent = `${remaining} Kredi`;
+          modalRemainingBalance.className = 'text-emerald-400';
+        }
+      }
+    };
+
+    const updateConfirmButtonState = () => {
+      if (!btnExecutePurchase || !selectedShopItem) return;
+      const hasEnoughBalance = userBalance >= selectedShopItem.creditPrice;
+      const hasGiftTarget = !isGiftMode || (modalGiftTarget?.value.trim().length >= 3);
+      btnExecutePurchase.disabled = !(modalCheckbox?.checked && hasGiftTarget && hasEnoughBalance);
+    };
+
+    const syncWallet = async () => {
+      if (!currentUser) return;
+
+      if (walletUsername) walletUsername.textContent = currentUser.username;
+      if (walletRoleBadge) walletRoleBadge.textContent = `Rol: ${currentUser.role || 'Oyuncu'}`;
+      if (walletAvatar) walletAvatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(currentUser.username)}/48`;
+
+      try {
+        const res = await apiFetch(`/api/user/profile/${encodeURIComponent(currentUser.username)}`, {}, { redirectOn401: false });
+        if (res.ok) {
+          const data = await res.json();
+          userBalance = data.balance ?? currentUser.balance ?? 0;
+        } else {
+          userBalance = currentUser.balance ?? 0;
+        }
+      } catch {
+        userBalance = currentUser.balance ?? 0;
+      }
+
+      if (walletBalance) walletBalance.textContent = userBalance.toString();
+    };
+
+    syncWallet();
+
+    // E-Pin & Promosyon Kodu Kullanma
+    const redeemForm = document.getElementById('shop-redeem-form') as HTMLFormElement;
+    const redeemInput = document.getElementById('shop-redeem-input') as HTMLInputElement;
+    const redeemBtn = document.getElementById('shop-redeem-btn') as HTMLButtonElement;
+
+    redeemForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser || !token) {
+        showToast('Kod kullanmak için önce giriş yapmalısınız!', 'error');
+        setTimeout(() => { window.location.href = '/login'; }, 1400);
+        return;
+      }
+
+      const code = redeemInput?.value.trim().toUpperCase();
+      if (!code) return;
+
+      if (redeemBtn) {
+        redeemBtn.disabled = true;
+        redeemBtn.textContent = 'Kontrol...';
+      }
+
+      try {
+        const res = await apiFetch('/api/shop/redeem', {
+          method: 'POST',
+          body: JSON.stringify({ username: currentUser.username, code })
+        }, { json: true });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success) {
+          userBalance = data.newBalance ?? userBalance;
+          if (walletBalance) walletBalance.textContent = userBalance.toString();
+          currentUser.balance = userBalance;
+          localStorage.setItem('revolt_user', JSON.stringify(currentUser));
+          redeemInput.value = '';
+          showToast(data.message || `"${code}" kodu başarıyla bozduruldu!`, 'success');
+        } else {
+          showToast(data.message || 'Geçersiz veya kullanılmış E-Pin / Kupon kodu!', 'error');
+        }
+      } catch {
+        showToast('Sunucu bağlantı hatası! C# API aktif değil.', 'error');
+      } finally {
+        if (redeemBtn) {
+          redeemBtn.disabled = false;
+          redeemBtn.textContent = 'Kodu Kullan';
+        }
+      }
+    });
+
+    // Creator Kodu Doğrulama
+    document.getElementById('btn-check-creator-code')?.addEventListener('click', async () => {
+      const code = modalCreatorCode?.value.trim().toUpperCase();
+      if (!code || !modalCreatorStatus) return;
+
+      modalCreatorStatus.textContent = 'Kontrol ediliyor...';
+      modalCreatorStatus.className = 'text-[10px] text-gray-400 block';
+
+      try {
+        const res = await apiFetch(`/api/creator-codes/validate/${encodeURIComponent(code)}`, {}, { redirectOn401: false });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.valid) {
+          modalCreatorStatus.textContent = `Geçerli! Bu alışverişle ${data.ownerUsername} (%${data.commissionPercent}) desteklenecek.`;
+          modalCreatorStatus.className = 'text-[10px] text-emerald-400 block';
+        } else {
+          modalCreatorStatus.textContent = data.message || 'Geçersiz Creator kodu.';
+          modalCreatorStatus.className = 'text-[10px] text-rose-400 block';
+        }
+      } catch {
+        modalCreatorStatus.textContent = 'API bağlantı hatası.';
+        modalCreatorStatus.className = 'text-[10px] text-rose-400 block';
+      }
+    });
+
+    // Normal Satın Alma Modalını Açma
+    document.querySelectorAll('.open-purchase-modal-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!currentUser || !token) {
+          showToast('Satın alma işlemi için önce oturum açmalısınız!', 'error');
+          setTimeout(() => { window.location.href = '/login'; }, 1400);
+          return;
+        }
+
+        const rawJson = btn.getAttribute('data-item-json');
+        if (!rawJson) return;
+        selectedShopItem = JSON.parse(rawJson);
+        isGiftMode = false;
+
+        if (userBalance < selectedShopItem.creditPrice) {
+          showToast(`Yetersiz bakiye! ${selectedShopItem.creditPrice} Kredi gerekiyor. (Mevcut: ${userBalance} Kredi)`, 'error');
+          document.getElementById('credit-section')?.scrollIntoView({ behavior: 'smooth' });
+          return;
+        }
+
+        if (modalBuyerName) modalBuyerName.textContent = currentUser.username;
+        modalGiftWrapper?.classList.add('hidden');
+        modalReceiverRow?.classList.add('hidden');
+        if (btnExecutePurchase) btnExecutePurchase.textContent = 'Onayla & Satın Al';
+
+        resetCreatorCodeField();
+        if (modalCheckbox) modalCheckbox.checked = false;
+        updateModalPricing();
+        updateConfirmButtonState();
+
+        purchaseModal?.classList.remove('hidden');
+      });
+    });
+
+    // Arkadaşına Hediye Et Butonu
+    document.getElementById('btn-open-global-gift')?.addEventListener('click', () => {
+      if (!currentUser || !token) {
+        showToast('Hediye göndermek için önce oturum açmalısınız!', 'error');
+        setTimeout(() => { window.location.href = '/login'; }, 1400);
+        return;
+      }
+
+      if (shopCatalog.length === 0) return;
+      isGiftMode = true;
+
+      const selectedId = modalGiftItemSelect?.value || shopCatalog[0].id;
+      selectedShopItem = shopCatalog.find((i) => i.id === selectedId) || shopCatalog[0];
+
+      if (modalBuyerName) modalBuyerName.textContent = currentUser.username;
+      modalGiftWrapper?.classList.remove('hidden');
+      modalReceiverRow?.classList.remove('hidden');
+      if (modalGiftTarget) modalGiftTarget.value = '';
+      if (modalReceiverName) modalReceiverName.textContent = 'Oyuncu adı girin...';
+      if (btnExecutePurchase) btnExecutePurchase.textContent = 'Onayla & Hediye Et';
+
+      resetCreatorCodeField();
+      if (modalCheckbox) modalCheckbox.checked = false;
+      updateModalPricing();
+      updateConfirmButtonState();
+
+      purchaseModal?.classList.remove('hidden');
+      modalGiftTarget?.focus();
+    });
+
+    modalGiftItemSelect?.addEventListener('change', () => {
+      const found = shopCatalog.find((i) => i.id === modalGiftItemSelect.value);
+      if (found) {
+        selectedShopItem = found;
+        updateModalPricing();
+        updateConfirmButtonState();
+      }
+    });
+
+    modalGiftTarget?.addEventListener('input', () => {
+      const val = modalGiftTarget.value.trim();
+      if (modalReceiverName) modalReceiverName.textContent = val || 'Oyuncu adı girin...';
+      updateConfirmButtonState();
+    });
+
+    modalCheckbox?.addEventListener('change', updateConfirmButtonState);
+
+    const closePurchaseModal = () => {
+      purchaseModal?.classList.add('hidden');
+      selectedShopItem = null;
+      isGiftMode = false;
+      resetCreatorCodeField();
+    };
+
+    document.getElementById('btn-close-purchase-modal')?.addEventListener('click', closePurchaseModal);
+    document.getElementById('btn-cancel-purchase')?.addEventListener('click', closePurchaseModal);
+
+    // Satın Alma / Hediye İsteğini API'ye Gönder (Sunucu komutu kesinlikle backend tarafından üretilir)
+    btnExecutePurchase?.addEventListener('click', async () => {
+      if (!currentUser || !selectedShopItem || !modalCheckbox?.checked) return;
+
+      const targetPlayer = isGiftMode ? modalGiftTarget?.value.trim() : currentUser.username;
+      if (isGiftMode && (!targetPlayer || targetPlayer.length < 3)) {
+        showToast('Lütfen geçerli bir Minecraft kullanıcı adı girin!', 'error');
+        return;
+      }
+
+      if (userBalance < selectedShopItem.creditPrice) {
+        showToast(`Yetersiz bakiye! ${selectedShopItem.creditPrice} Kredi gerekiyor.`, 'error');
+        return;
+      }
+
+      btnExecutePurchase.disabled = true;
+      btnExecutePurchase.textContent = 'İşleniyor...';
+
+      const creatorCodeVal = modalCreatorCode?.value.trim().toUpperCase() || undefined;
+
+      const payload = {
+        username: currentUser.username,
+        targetUsername: targetPlayer,
+        isGift: isGiftMode,
+        itemId: selectedShopItem.id,
+        itemName: selectedShopItem.name,
+        price: selectedShopItem.creditPrice,
+        billingCycle: selectedShopItem.billingCycle,
+        creatorCode: creatorCodeVal
+      };
+
+      try {
+        const res = await apiFetch('/api/market/quick-buy', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        }, { json: true });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success) {
+          userBalance = data.newBalance ?? (userBalance - selectedShopItem.creditPrice);
+          if (walletBalance) walletBalance.textContent = userBalance.toString();
+
+          currentUser.balance = userBalance;
+          localStorage.setItem('revolt_user', JSON.stringify(currentUser));
+
+          closePurchaseModal();
+          const successMsg = isGiftMode
+            ? `"${selectedShopItem.name}" başarıyla ${targetPlayer} adlı oyuncuya hediye edildi!`
+            : `"${selectedShopItem.name}" başarıyla aktif edildi!`;
+          showToast(data.message || successMsg, 'success');
+        } else {
+          showToast(data.message || 'İşlem başarısız oldu.', 'error');
+        }
+      } catch {
+        showToast('Sunucu bağlantı hatası! C# API çalışmıyor olabilir.', 'error');
+      } finally {
+        btnExecutePurchase.disabled = false;
+        btnExecutePurchase.textContent = isGiftMode ? 'Onayla & Hediye Et' : 'Onayla & Satın Al';
+      }
+    });
+  </script>
+</BaseLayout>
