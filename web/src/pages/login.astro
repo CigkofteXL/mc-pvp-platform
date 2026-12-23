@@ -1,0 +1,396 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { API_BASE } from '../lib/api';
+
+export const prerender = false;
+
+const isLocalHost = Astro.url.hostname === 'localhost' || Astro.url.hostname === '127.0.0.1';
+const envApiUrl = (import.meta.env.PUBLIC_API_URL || '').trim().replace(/\/$/, '');
+const discordLoginUrl = envApiUrl
+  ? `${envApiUrl}/api/auth/discord/login`
+  : (isLocalHost ? `${API_BASE}/api/auth/discord/login` : '/api/auth/discord/login');
+---
+
+<BaseLayout title="Giriş Yap | MC PvP Platform">
+  <!-- Form Taşıyıcı -->
+  <main class="flex-1 flex items-center justify-center px-4 py-12 relative z-10 w-full">
+    
+    <div class="w-full max-w-md">
+      
+      <!-- Başlık -->
+      <div class="text-center mb-6">
+        <a href="/" class="inline-flex items-center gap-2.5 group mb-2">
+          <img 
+            src="/assets/images/logo.png" 
+            alt="MC PvP" 
+            class="h-9 w-auto object-contain transition-transform group-hover:scale-105" 
+            onerror="this.style.display='none'"
+          />
+          <span class="font-black text-2xl tracking-wider text-white">MC<span class="text-[#ff4e98]">PVP</span></span>
+        </a>
+        <h1 class="text-2xl font-black text-white tracking-tight">Hesabına Giriş Yap</h1>
+        <p class="text-xs text-gray-400 mt-1">
+          İstatistiklerini takip et, turnuvalara katıl ve bakiyeni yönet.
+        </p>
+      </div>
+
+      <!-- Kart -->
+      <div style="background-color: #0c0717 !important;" class="rounded-3xl border border-white/[0.09] p-6 sm:p-8 shadow-2xl shadow-black relative overflow-hidden backdrop-blur-xl">
+        
+        <div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#ff4e98] to-transparent"></div>
+
+        <!-- Giriş Yöntemi (Şifre / Oyun İçi Kod) -->
+        <div id="login-methods" class="grid grid-cols-2 gap-2.5 mb-5">
+          <button 
+            id="method-password-btn"
+            type="button"
+            class="py-2.5 px-3 rounded-xl border border-[#ff4e98]/50 bg-[#ff4e98]/10 text-white text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+            <span class="material-symbols-outlined text-base text-[#ff4e98]">key</span>
+            <span>Şifre (Cracked)</span>
+          </button>
+          <button 
+            id="method-code-btn"
+            type="button"
+            class="py-2.5 px-3 rounded-xl border border-white/10 bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+            <svg class="w-4 h-4 fill-emerald-400 flex-shrink-0" viewBox="0 0 16 16" shape-rendering="crispEdges">
+              <path d="M0 0h16v16H0V0zm3 3v3h3V3H3zm7 0v3h3V3h-3zM6 6v3H4v4h2v-2h4v2h2V9h-2V6H6z"/>
+            </svg>
+            <span>Oyun İçi Kod</span>
+          </button>
+        </div>
+
+        <!-- Discord Yetkilendirme -->
+        <a 
+          href={discordLoginUrl} 
+          class="w-full py-3 px-4 bg-[#5865F2] hover:bg-[#4752c4] text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-[#5865F2]/20 flex items-center justify-center gap-2 active:scale-95 mb-5 cursor-pointer">
+          <svg class="w-4 h-4 fill-white flex-shrink-0" viewBox="0 0 24 24"><path d="M20.317 4.37a19.79 19.79 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 00.031.056 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.291.074.074 0 01.078-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 01.079.01c.12.098.245.198.372.292a.077.077 0 01-.007.128c-.598.343-1.22.645-1.873.892a.076.076 0 00-.04.106c.36.7.772 1.363 1.225 1.994a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419z"/></svg>
+          <span>Discord ile Giriş Yap</span>
+        </a>
+
+        <!-- Çizgi -->
+        <div class="flex items-center gap-3 mb-5">
+          <div class="flex-1 h-[1px] bg-white/10"></div>
+          <span class="text-[10px] font-mono text-gray-500 uppercase tracking-widest">veya</span>
+          <div class="flex-1 h-[1px] bg-white/10"></div>
+        </div>
+
+        <!-- Hata ve Bilgi Kutusu -->
+        <div id="alert-box" class="hidden mb-5 p-3 rounded-xl text-xs font-mono border"></div>
+
+        <!-- FORM ALANI -->
+        <form id="auth-form" class="space-y-4">
+          
+          <!-- 1. Minecraft Kullanıcı Adı -->
+          <div>
+            <label for="username" class="block text-xs font-mono text-gray-300 font-semibold mb-1.5">
+              Minecraft Kullanıcı Adı
+            </label>
+            <input 
+              id="username" 
+              name="username" 
+              type="text" 
+              required 
+              placeholder="Örn: xVortexPVP"
+              autocomplete="username"
+              class="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono text-white placeholder-gray-600 focus:outline-none focus:border-[#ff4e98] transition-colors"
+            />
+          </div>
+
+          <!-- 2. Şifre Alanı (Cracked Hesaplar) -->
+          <div id="password-field-group">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="password" class="text-xs font-mono text-gray-300 font-semibold">
+                Sunucu Şifresi <span class="text-[10px] text-amber-400">(Sadece Cracked)</span>
+              </label>
+              <a href="/support" class="text-[11px] font-mono text-[#ff4e98] hover:underline">
+                Şifremi Unuttum?
+              </a>
+            </div>
+            
+            <div class="flex items-center gap-2">
+              <input 
+                id="password" 
+                name="password" 
+                type="password" 
+                placeholder="••••••••"
+                autocomplete="current-password"
+                class="flex-1 bg-black/60 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono text-white placeholder-gray-600 focus:outline-none focus:border-[#ff4e98] transition-colors"
+              />
+              <button 
+                id="toggle-password" 
+                type="button" 
+                class="px-3.5 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-mono text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer select-none whitespace-nowrap">
+                Göster
+              </button>
+            </div>
+            <p class="text-[11px] text-gray-400 mt-1.5 font-mono">
+              Orijinal (Premium) hesabın varsa <strong class="text-emerald-400">Oyun İçi Kod</strong> sekmesinden <code class="text-white bg-white/10 px-1 py-0.5 rounded">/webcode</code> ile giriş yap.
+            </p>
+          </div>
+
+          <!-- ALTERNATİF: Oyun İçi Kod (/webcode) -->
+          <div id="code-field-group" class="hidden">
+            <label for="game-code" class="block text-xs font-mono text-gray-300 font-semibold mb-1.5">
+              Oyun İçi Giriş Kodu
+            </label>
+            <input 
+              id="game-code" 
+              name="game-code" 
+              type="text" 
+              placeholder="MC-XXXXXX"
+              class="w-full bg-black/60 border border-emerald-500/30 rounded-xl px-4 py-3 text-sm font-mono text-emerald-300 placeholder-gray-600 focus:outline-none focus:border-emerald-400 tracking-widest uppercase transition-colors"
+            />
+            <p class="text-[11px] text-gray-400 mt-1.5 font-mono">
+              Sunucuda lobideyken <code class="text-white bg-white/10 px-1.5 py-0.5 rounded">/webcode</code> yazarak tek kullanımlık kodunu alabilirsin.
+            </p>
+          </div>
+
+          <!-- Buton -->
+          <button 
+            id="submit-btn" 
+            type="submit" 
+            class="w-full py-3.5 bg-gradient-to-r from-[#ff4e98] to-[#e01e74] hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-[#ff4e98]/20 flex items-center justify-center gap-2 active:scale-95 cursor-pointer mt-3">
+            <span id="submit-text">Giriş Yap</span>
+            <span>&rarr;</span>
+          </button>
+
+        </form>
+
+        <!-- Bilgi Notu -->
+        <div class="mt-5 p-3 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] text-gray-400 leading-relaxed font-mono">
+          Henüz hesabın yok mu? Siteden kayıt alınmamaktadır; <code class="text-white bg-white/10 px-1 py-0.5 rounded">play.example.com</code> sunucusuna girip <code class="text-white bg-white/10 px-1 py-0.5 rounded">/webcode</code> (veya Cracked ise <code class="text-white bg-white/10 px-1 py-0.5 rounded">/register</code>) yaptığında hesabın otomatik açılır.
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <script>
+    import { apiFetch, setSession } from '../lib/api';
+
+    let loginMethod: 'password' | 'code' = 'password';
+
+    const methodPassBtn = document.getElementById('method-password-btn');
+    const methodCodeBtn = document.getElementById('method-code-btn');
+    const passGroup = document.getElementById('password-field-group');
+    const codeGroup = document.getElementById('code-field-group');
+    const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+    const submitText = document.getElementById('submit-text');
+    const alertBox = document.getElementById('alert-box');
+
+    const showAlert = (message: string, type: 'error' | 'success' | 'warning') => {
+      if (!alertBox) return;
+      alertBox.textContent = message;
+      alertBox.classList.remove(
+        'hidden',
+        'border-rose-500/40', 'bg-rose-500/10', 'text-rose-300',
+        'border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-300',
+        'border-amber-500/40', 'bg-amber-500/10', 'text-amber-300'
+      );
+
+      if (type === 'error') {
+        alertBox.classList.add('border-rose-500/40', 'bg-rose-500/10', 'text-rose-300');
+      } else if (type === 'success') {
+        alertBox.classList.add('border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-300');
+      } else {
+        alertBox.classList.add('border-amber-500/40', 'bg-amber-500/10', 'text-amber-300');
+      }
+    };
+
+    const clearAlert = () => {
+      if (!alertBox) return;
+      alertBox.textContent = '';
+      alertBox.classList.add('hidden');
+    };
+
+    const switchToPasswordTab = () => {
+      loginMethod = 'password';
+      clearAlert();
+      methodPassBtn?.classList.add('border-[#ff4e98]/50', 'bg-[#ff4e98]/10', 'text-white');
+      methodPassBtn?.classList.remove('border-white/10', 'bg-white/5', 'text-gray-400');
+      methodCodeBtn?.classList.remove('border-emerald-500/50', 'bg-emerald-500/10', 'text-white');
+      methodCodeBtn?.classList.add('border-white/10', 'bg-white/5', 'text-gray-400');
+      passGroup?.classList.remove('hidden');
+      codeGroup?.classList.add('hidden');
+    };
+
+    const switchToCodeTab = () => {
+      loginMethod = 'code';
+      clearAlert();
+      methodCodeBtn?.classList.add('border-emerald-500/50', 'bg-emerald-500/10', 'text-white');
+      methodCodeBtn?.classList.remove('border-white/10', 'bg-white/5', 'text-gray-400');
+      methodPassBtn?.classList.remove('border-[#ff4e98]/50', 'bg-[#ff4e98]/10', 'text-white');
+      methodPassBtn?.classList.add('border-white/10', 'bg-white/5', 'text-gray-400');
+      codeGroup?.classList.remove('hidden');
+      passGroup?.classList.add('hidden');
+    };
+
+    methodPassBtn?.addEventListener('click', switchToPasswordTab);
+    methodCodeBtn?.addEventListener('click', switchToCodeTab);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const discordExchangeCode = urlParams.get('discord_code');
+    const isDiscordNew = urlParams.get('discord_new');
+    const discordError = urlParams.get('error');
+    const isExpired = urlParams.get('expired');
+    const prefillCode = urlParams.get('code');
+    const prefillUser = urlParams.get('user');
+
+    if (discordExchangeCode) {
+      window.history.replaceState({}, '', '/login');
+      showAlert('Discord oturumu doğrulanıyor...', 'warning');
+
+      apiFetch('/api/auth/discord/exchange', {
+        method: 'POST',
+        body: JSON.stringify({ code: discordExchangeCode })
+      }, { json: true, redirectOn401: false })
+        .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
+        .then(({ ok, data }) => {
+          if (ok && data.success && data.token && data.username) {
+            setSession(data.token, {
+              username: data.username,
+              role: data.role || 'Oyuncu',
+              balance: data.balance ?? 0
+            });
+            showAlert('Discord ile giriş başarılı! Yönlendiriliyorsunuz...', 'success');
+            window.location.href = `/profile/${encodeURIComponent(data.username)}`;
+          } else {
+            showAlert(data.message || 'Discord giriş kodu geçersiz veya süresi dolmuş. Lütfen tekrar deneyin.', 'error');
+          }
+        })
+        .catch(() => {
+          showAlert('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.', 'error');
+        });
+    } else if (isExpired === '1') {
+      window.history.replaceState({}, '', '/login');
+      showAlert('Oturumunuzun süresi doldu. Devam etmek için lütfen tekrar giriş yapın.', 'warning');
+    } else if (isDiscordNew === 'true') {
+      window.history.replaceState({}, '', '/login');
+      showAlert('Bu Discord hesabı henüz bir Minecraft hesabına bağlı değil. Önce sunucudan aldığınız bilgilerle giriş yapıp profilinizden Discord hesabınızı bağlayın.', 'warning');
+    } else if (discordError) {
+      window.history.replaceState({}, '', '/login');
+      const errorMessages: Record<string, string> = {
+        discord_invalid_state: 'Güvenlik doğrulaması (state) geçersiz veya süresi dolmuş. Lütfen tekrar deneyin.',
+        discord_code_missing: 'Discord yetkilendirmesi iptal edildi veya eksik bilgi döndü.',
+        discord_token_failed: 'Discord kimlik doğrulaması tamamlanamadı. Lütfen tekrar deneyin.',
+        discord_user_failed: 'Discord hesap bilgileri alınamadı. Lütfen tekrar deneyin.'
+      };
+      showAlert(errorMessages[discordError] || 'Discord girişi sırasında bir hata oluştu.', 'error');
+    } else if (prefillCode) {
+      switchToCodeTab();
+      const codeInput = document.getElementById('game-code') as HTMLInputElement;
+      const userInput = document.getElementById('username') as HTMLInputElement;
+      if (codeInput) codeInput.value = prefillCode.toUpperCase();
+      if (prefillUser && userInput) userInput.value = prefillUser;
+    }
+
+    const toggleBtn = document.getElementById('toggle-password');
+    const passwordInput = document.getElementById('password') as HTMLInputElement;
+
+    toggleBtn?.addEventListener('click', () => {
+      if (!passwordInput || !toggleBtn) return;
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      toggleBtn.textContent = isPassword ? 'Gizle' : 'Göster';
+    });
+
+    document.getElementById('auth-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+
+      const usernameInput = document.getElementById('username') as HTMLInputElement;
+      const passInput = document.getElementById('password') as HTMLInputElement;
+      const gameCodeInput = document.getElementById('game-code') as HTMLInputElement;
+
+      const username = usernameInput?.value?.trim() || '';
+      const password = passInput?.value || '';
+
+      if (!username) {
+        showAlert('Lütfen Minecraft kullanıcı adınızı girin.', 'error');
+        return;
+      }
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitText) submitText.textContent = 'Giriş Yapılıyor...';
+
+      if (loginMethod === 'code') {
+        const code = gameCodeInput?.value?.trim().toUpperCase() || '';
+        if (!code) {
+          showAlert('Lütfen oyun içi giriş kodunuzu girin.', 'error');
+          resetSubmitBtn();
+          return;
+        }
+
+        try {
+          const res = await apiFetch('/api/auth/mc-code/verify', {
+            method: 'POST',
+            body: JSON.stringify({ username, code })
+          }, { json: true, redirectOn401: false });
+
+          const data = await res.json().catch(() => ({}));
+
+          if (res.ok && data.success) {
+            setSession(data.token, {
+              username: data.username,
+              role: data.role,
+              balance: data.balance ?? 0
+            });
+
+            showAlert('Oyun içi kod doğrulandı! Yönlendiriliyorsunuz...', 'success');
+            setTimeout(() => {
+              window.location.href = `/profile/${encodeURIComponent(data.username)}`;
+            }, 750);
+          } else {
+            showAlert(data.message || 'Kod geçersiz veya süresi dolmuş.', 'error');
+            resetSubmitBtn();
+          }
+        } catch {
+          showAlert('Sunucuya bağlanılamadı. API açık mı?', 'error');
+          resetSubmitBtn();
+        }
+        return;
+      }
+
+      if (!password) {
+        showAlert('Lütfen şifrenizi girin.', 'error');
+        resetSubmitBtn();
+        return;
+      }
+
+      try {
+        const res = await apiFetch('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ username, password })
+        }, { json: true, redirectOn401: false });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success) {
+          setSession(data.token, {
+            username: data.username,
+            role: data.role,
+            balance: data.balance ?? 0
+          });
+
+          showAlert('Giriş başarılı! Yönlendiriliyorsunuz...', 'success');
+          setTimeout(() => {
+            window.location.href = `/profile/${encodeURIComponent(data.username)}`;
+          }, 750);
+        } else {
+          showAlert(data.message || 'Kullanıcı adı veya şifre hatalı.', 'error');
+          resetSubmitBtn();
+        }
+      } catch {
+        showAlert('Sunucuya bağlanılamadı. API açık mı?', 'error');
+        resetSubmitBtn();
+      }
+    });
+
+    function resetSubmitBtn() {
+      if (submitBtn) submitBtn.disabled = false;
+      if (submitText) submitText.textContent = 'Giriş Yap';
+    }
+  </script>
+</BaseLayout>
