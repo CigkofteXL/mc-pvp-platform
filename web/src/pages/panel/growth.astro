@@ -1,0 +1,333 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const prerender = false;
+---
+
+<BaseLayout
+  title="Web Ban, Creator Kodları & Canlı Yayın Yönetimi — MC PvP Platform"
+  selectionClass="selection:bg-[#ff4e98] selection:text-white"
+  ambientPreset="amber"
+>
+  <div id="growth-toast" class="fixed top-24 right-6 z-50 hidden px-5 py-3.5 rounded-2xl text-xs font-mono border shadow-2xl backdrop-blur-xl"></div>
+
+  <div id="panel-loading" class="flex-1 flex flex-col items-center justify-center p-10 z-10">
+    <div class="w-10 h-10 border-2 border-[#ff4e98] border-t-transparent rounded-full animate-spin"></div>
+    <p class="font-mono text-xs text-gray-400 mt-4">Yönetim yetkisi doğrulanıyor...</p>
+  </div>
+
+  <div id="panel-unauthorized" class="hidden flex-1 flex flex-col items-center justify-center p-10 z-10 text-center">
+    <div class="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4">
+      <span class="material-symbols-outlined text-3xl">gpp_bad</span>
+    </div>
+    <h2 class="text-2xl font-black text-white">Erişim Reddedildi</h2>
+    <p class="text-xs font-mono text-gray-400 max-w-sm mt-2">
+      Bu yönetim merkezi yalnızca <strong>Kurucu, Koordinatör ve Yönetici</strong> kadrosuna açıktır.
+    </p>
+    <a href="/" class="mt-6 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-mono font-bold">Ana Sayfaya Dön</a>
+  </div>
+
+  <main id="panel-content" class="hidden flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 relative z-10 space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
+      <div>
+        <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-[#ff4e98]">Yönetim Kontrol Merkezi</span>
+        <h1 class="text-2xl sm:text-3xl font-black text-white mt-1">Web Ban, Creator Kodları & Canlı Yayınlar</h1>
+      </div>
+      <div class="flex flex-wrap gap-2 font-mono text-xs">
+        <a href="/panel/admin" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-amber-300 font-bold">Admin Panel</a>
+        <a href="/panel/support" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-cyan-300 font-bold">Destek Paneli</a>
+      </div>
+    </div>
+
+    <!-- 1. WEB BAN (SİTEDEN YASAKLAMA) -->
+    <section class="rounded-3xl bg-[#0c0717] border border-rose-500/25 p-6 space-y-5 font-mono text-xs">
+      <div class="flex items-center justify-between border-b border-white/5 pb-3">
+        <div>
+          <h2 class="text-base font-black text-white font-sans flex items-center gap-2">
+            <span class="material-symbols-outlined text-rose-400">block</span>
+            Web Ban (Siteden Yasaklama)
+          </h2>
+          <p class="text-gray-400 mt-0.5">Yasaklanan kullanıcının sitedeki oturumu saniyesinde düşer; giriş yapamaz, bilet veya duvar yorumu atamaz.</p>
+        </div>
+        <button id="btn-refresh-webbans" type="button" class="text-rose-300 hover:underline cursor-pointer">Yenile</button>
+      </div>
+
+      <form id="webban-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <input id="webban-username" type="text" required placeholder="Oyuncu Nick (Örn: Troll123)" class="bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-rose-400" />
+        <input id="webban-reason" type="text" required placeholder="Sebep (Örn: Destek biletinde kural ihlali)" class="sm:col-span-2 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-rose-400" />
+        <button type="submit" class="py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold cursor-pointer">
+          Siteden Yasakla
+        </button>
+      </form>
+
+      <div id="webban-list" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+        <div class="text-gray-500 text-center py-4">Yükleniyor...</div>
+      </div>
+    </section>
+
+    <!-- 2. CANLI YAYIN AKIŞ ÇUBUĞU (INDEX TICKER) -->
+    <section class="rounded-3xl bg-[#0c0717] border border-pink-500/25 p-6 space-y-5 font-mono text-xs">
+      <div class="flex items-center justify-between border-b border-white/5 pb-3">
+        <div>
+          <h2 class="text-base font-black text-white font-sans flex items-center gap-2">
+            <span class="material-symbols-outlined text-[#ff4e98]">live_tv</span>
+            Ana Sayfa Canlı Yayın Çubuğu
+          </h2>
+          <p class="text-gray-400 mt-0.5">Aktif yayın eklendiğinde ana sayfanın üstünde tıklanabilir çubuk olarak akar; kimse yayında değilse tamamen gizlenir.</p>
+        </div>
+        <button id="btn-refresh-streams" type="button" class="text-[#ff4e98] hover:underline cursor-pointer">Yenile</button>
+      </div>
+
+      <form id="livestream-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <input id="ls-username" type="text" required placeholder="Yayıncı Nick" class="sm:col-span-3 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#ff4e98]" />
+        <input id="ls-url" type="url" required placeholder="Yayın Linki (https://kick.com/...)" class="sm:col-span-4 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#ff4e98]" />
+        <input id="ls-title" type="text" placeholder="Yayın Başlığı (Opsiyonel)" class="sm:col-span-3 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#ff4e98]" />
+        <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-[#ff4e98] hover:brightness-110 text-white font-bold cursor-pointer">
+          Yayına Al
+        </button>
+      </form>
+
+      <div id="livestream-list" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+        <div class="text-gray-500 text-center py-4">Yükleniyor...</div>
+      </div>
+    </section>
+
+    <!-- 3. CREATOR KODLARI (YAYINCI ORTAKLIĞI) -->
+    <section class="rounded-3xl bg-[#0c0717] border border-amber-500/25 p-6 space-y-5 font-mono text-xs">
+      <div class="flex items-center justify-between border-b border-white/5 pb-3">
+        <div>
+          <h2 class="text-base font-black text-white font-sans flex items-center gap-2">
+            <span class="material-symbols-outlined text-amber-400">handshake</span>
+            Creator Kodları (Yayıncı Ortaklığı)
+          </h2>
+          <p class="text-gray-400 mt-0.5">Oyuncular mağazada bu kodu kullandığında, alışveriş tutarının belirlenen yüzdesi yayıncının cüzdanına otomatik kredi olarak yatar.</p>
+        </div>
+        <button id="btn-refresh-creators" type="button" class="text-amber-300 hover:underline cursor-pointer">Yenile</button>
+      </div>
+
+      <form id="creator-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <input id="cc-code" type="text" required placeholder="Kod (Örn: CREATOR)" class="sm:col-span-3 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white uppercase focus:outline-none focus:border-amber-400" />
+        <input id="cc-owner" type="text" required placeholder="Yayıncı Nick" class="sm:col-span-4 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-amber-400" />
+        <input id="cc-percent" type="number" min="1" max="30" value="10" required placeholder="Komisyon %" class="sm:col-span-2 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-amber-400" />
+        <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold cursor-pointer">
+          Creator Kodu Aç
+        </button>
+      </form>
+
+      <div id="creator-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+        <div class="text-gray-500 text-center py-4">Yükleniyor...</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    import { apiFetch, escapeHtml, getToken, syncSession } from '../../lib/api';
+
+    const loadingEl = document.getElementById('panel-loading');
+    const unauthorizedEl = document.getElementById('panel-unauthorized');
+    const contentEl = document.getElementById('panel-content');
+    const toastEl = document.getElementById('growth-toast');
+
+    const showToast = (msg: string, isError = false) => {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.className = isError
+        ? 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-rose-500/40 bg-rose-500/10 text-rose-300 shadow-2xl backdrop-blur-xl'
+        : 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 shadow-2xl backdrop-blur-xl';
+      setTimeout(() => { toastEl.className = 'hidden'; }, 4000);
+    };
+
+    const loadWebBans = async () => {
+      const box = document.getElementById('webban-list');
+      if (!box) return;
+      try {
+        const res = await apiFetch('/api/admin/users/web-banned');
+        const list = res.ok ? await res.json() : [];
+        if (!Array.isArray(list) || list.length === 0) {
+          box.innerHTML = `<div class="text-gray-500 text-center py-4">Şu an web sitesinden yasaklı kullanıcı yok.</div>`;
+          return;
+        }
+        box.innerHTML = list.map((u: any) => `
+          <div class="p-3 rounded-xl bg-black/50 border border-rose-500/20 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <strong class="text-white">${escapeHtml(u.username)}</strong>
+              <span class="text-rose-300 ml-2">${escapeHtml(u.reason)}</span>
+              <span class="text-[10px] text-gray-500 block">Yasaklayan: ${escapeHtml(u.bannedBy)}</span>
+            </div>
+            <button type="button" data-unban="${escapeHtml(u.username)}" class="btn-unban px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold cursor-pointer">
+              Yasağı Kaldır
+            </button>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.btn-unban').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const nick = btn.getAttribute('data-unban');
+            if (!nick) return;
+            const r = await apiFetch(`/api/admin/users/${encodeURIComponent(nick)}/web-ban`, { method: 'DELETE' });
+            const d = await r.json().catch(() => ({}));
+            showToast(d.message || 'Yasak kaldırıldı.', !r.ok);
+            loadWebBans();
+          });
+        });
+      } catch {
+        box.innerHTML = `<div class="text-rose-400 text-center py-4">Liste alınamadı.</div>`;
+      }
+    };
+
+    const loadStreams = async () => {
+      const box = document.getElementById('livestream-list');
+      if (!box) return;
+      try {
+        const res = await apiFetch('/api/streams/live', {}, { redirectOn401: false });
+        const list = res.ok ? await res.json() : [];
+        if (!Array.isArray(list) || list.length === 0) {
+          box.innerHTML = `<div class="text-gray-500 text-center py-4">Aktif canlı yayın yok (Ana sayfa çubuğu gizli).</div>`;
+          return;
+        }
+        box.innerHTML = list.map((s: any) => `
+          <div class="p-3 rounded-xl bg-black/50 border border-pink-500/20 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <strong class="text-white">${escapeHtml(s.username)}</strong>
+              <span class="px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-300 text-[10px] ml-2">${escapeHtml(s.platform)}</span>
+              <a href="${escapeHtml(s.streamUrl)}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline block truncate text-[11px] mt-0.5">${escapeHtml(s.streamUrl)}</a>
+            </div>
+            <button type="button" data-del-stream="${s.id}" class="btn-del-stream px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold cursor-pointer">
+              Kaldır
+            </button>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.btn-del-stream').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-del-stream');
+            if (!id) return;
+            const r = await apiFetch(`/api/admin/streams/live/${id}`, { method: 'DELETE' });
+            const d = await r.json().catch(() => ({}));
+            showToast(d.message || 'Yayın kaldırıldı.', !r.ok);
+            loadStreams();
+          });
+        });
+      } catch {
+        box.innerHTML = `<div class="text-rose-400 text-center py-4">Yayın listesi alınamadı.</div>`;
+      }
+    };
+
+    const loadCreators = async () => {
+      const box = document.getElementById('creator-list');
+      if (!box) return;
+      try {
+        const res = await apiFetch('/api/admin/creator-codes');
+        const list = res.ok ? await res.json() : [];
+        if (!Array.isArray(list) || list.length === 0) {
+          box.innerHTML = `<div class="text-gray-500 text-center py-4">Henüz tanımlı Creator Kodu yok.</div>`;
+          return;
+        }
+        box.innerHTML = list.map((c: any) => `
+          <div class="p-3 rounded-xl bg-black/50 border border-amber-500/20 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <strong class="text-amber-300 text-sm">${escapeHtml(c.code)}</strong>
+              <span class="text-white ml-2">&rarr; ${escapeHtml(c.ownerUsername)}</span>
+              <span class="text-emerald-400 ml-2">(%${c.commissionPercent})</span>
+              <span class="text-[10px] text-gray-400 block mt-0.5">Kullanım: ${c.totalUses} • Toplam Kazanç: ${c.totalEarnedRd} Kredi</span>
+            </div>
+            <button type="button" data-del-creator="${c.id}" class="btn-del-creator px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold cursor-pointer">
+              Sil
+            </button>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.btn-del-creator').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-del-creator');
+            if (!id) return;
+            const r = await apiFetch(`/api/admin/creator-codes/${id}`, { method: 'DELETE' });
+            const d = await r.json().catch(() => ({}));
+            showToast(d.message || 'Creator kodu silindi.', !r.ok);
+            loadCreators();
+          });
+        });
+      } catch {
+        box.innerHTML = `<div class="text-rose-400 text-center py-4">Creator kodları alınamadı.</div>`;
+      }
+    };
+
+    document.getElementById('webban-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = (document.getElementById('webban-username') as HTMLInputElement).value.trim();
+      const reason = (document.getElementById('webban-reason') as HTMLInputElement).value.trim();
+      if (!username) return;
+      const res = await apiFetch(`/api/admin/users/${encodeURIComponent(username)}/web-ban`, {
+        method: 'POST',
+        body: JSON.stringify({ reason })
+      }, { json: true });
+      const data = await res.json().catch(() => ({}));
+      showToast(data.message || 'İşlem tamamlandı.', !res.ok);
+      if (res.ok) {
+        (e.target as HTMLFormElement).reset();
+        loadWebBans();
+      }
+    });
+
+    document.getElementById('livestream-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = (document.getElementById('ls-username') as HTMLInputElement).value.trim();
+      const streamUrl = (document.getElementById('ls-url') as HTMLInputElement).value.trim();
+      const title = (document.getElementById('ls-title') as HTMLInputElement).value.trim();
+      const res = await apiFetch('/api/admin/streams/live', {
+        method: 'POST',
+        body: JSON.stringify({ username, streamUrl, title })
+      }, { json: true });
+      const data = await res.json().catch(() => ({}));
+      showToast(data.message || 'Yayın eklendi.', !res.ok);
+      if (res.ok) {
+        (e.target as HTMLFormElement).reset();
+        loadStreams();
+      }
+    });
+
+    document.getElementById('creator-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = (document.getElementById('cc-code') as HTMLInputElement).value.trim().toUpperCase();
+      const ownerUsername = (document.getElementById('cc-owner') as HTMLInputElement).value.trim();
+      const commissionPercent = Number((document.getElementById('cc-percent') as HTMLInputElement).value || 10);
+      const res = await apiFetch('/api/admin/creator-codes', {
+        method: 'POST',
+        body: JSON.stringify({ code, ownerUsername, commissionPercent })
+      }, { json: true });
+      const data = await res.json().catch(() => ({}));
+      showToast(data.message || 'Creator kodu oluşturuldu.', !res.ok);
+      if (res.ok) {
+        (e.target as HTMLFormElement).reset();
+        loadCreators();
+      }
+    });
+
+    document.getElementById('btn-refresh-webbans')?.addEventListener('click', loadWebBans);
+    document.getElementById('btn-refresh-streams')?.addEventListener('click', loadStreams);
+    document.getElementById('btn-refresh-creators')?.addEventListener('click', loadCreators);
+
+    const init = async () => {
+      if (!getToken()) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+      const user = await syncSession(true);
+      const role = (user?.role || '').trim().toLowerCase();
+      const allowed = ['kurucu', 'koordinatör', 'koordinator', 'yönetici', 'yonetici'];
+      if (!user || !allowed.includes(role)) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+      loadingEl?.classList.add('hidden');
+      contentEl?.classList.remove('hidden');
+      loadWebBans();
+      loadStreams();
+      loadCreators();
+    };
+
+    init();
+  </script>
+</BaseLayout>
