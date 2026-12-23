@@ -1,0 +1,802 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+export const prerender = false;
+---
+
+<BaseLayout
+  title="Destek & Kural Merkezi | MC PvP Platform"
+  description="MC PvP Platform canlı destek bilet sistemi, oyun içi kurallar, ceza cetveli ve sıkça sorulan sorular."
+>
+  <Fragment slot="head">
+    <style is:global>
+      .chat-scroll::-webkit-scrollbar { width: 5px; }
+      .chat-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); border-radius: 8px; }
+      .chat-scroll::-webkit-scrollbar-thumb { background: rgba(255, 78, 152, 0.3); border-radius: 8px; }
+      .chat-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 78, 152, 0.6); }
+    </style>
+  </Fragment>
+
+  <!-- Gövde -->
+  <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-12 w-full relative z-10">
+    
+    <!-- Başlık Alanı -->
+    <div class="mb-10 text-center sm:text-left border-b border-white/[0.08] pb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#ff4e98]/10 border border-[#ff4e98]/30 text-[#ff4e98] text-xs font-mono font-bold uppercase tracking-wider mb-3">
+          <span class="material-symbols-outlined text-sm">shield</span>
+          Merkezi Destek & Rehber
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight">
+          Destek & <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#ff4e98] to-[#9b27ff]">Kural Seti</span>
+        </h1>
+        <p class="text-gray-400 text-xs sm:text-sm mt-2 max-w-xl">
+          Topluluk kuralları, ceza cetveli, yetkililerle canlı bilet sohbeti ve sıkça sorulan sorular.
+        </p>
+      </div>
+
+      <a 
+        href="#discord" 
+        class="bg-[#5865F2] hover:bg-[#4752c4] text-white text-xs font-bold px-5 py-3 rounded-xl transition-all shadow-lg shadow-[#5865F2]/25 flex items-center gap-2 self-start sm:self-auto active:scale-95 whitespace-nowrap">
+        <svg class="w-4 h-4 fill-white" viewBox="0 0 24 24"><path d="M20.317 4.37a19.79 19.79 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 00.031.056 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.291.074.074 0 01.078-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 01.079.01c.12.098.245.198.372.292a.077.077 0 01-.007.128c-.598.343-1.22.645-1.873.892a.076.076 0 00-.04.106c.36.7.772 1.363 1.225 1.994a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419z"/></svg>
+        <span>Discord Bilet Aç (#destek)</span>
+      </a>
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-8 items-start">
+      
+      <!-- Sol Menü -->
+      <aside class="w-full lg:w-64 flex-shrink-0 glass-panel rounded-2xl p-3 flex flex-row lg:flex-col gap-2 overflow-x-auto">
+        <button data-target="destek" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-white bg-[#ff4e98] shadow-md shadow-[#ff4e98]/20 cursor-pointer text-left whitespace-nowrap">
+          <span class="material-symbols-outlined text-lg">support_agent</span>
+          <span>Bilet Aç / Canlı Destek</span>
+        </button>
+
+        <button data-target="sss" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left whitespace-nowrap">
+          <span class="material-symbols-outlined text-lg">help</span>
+          <span>S.S.S. (Sorular)</span>
+        </button>
+
+        <button data-target="oyunIci" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left whitespace-nowrap">
+          <span class="material-symbols-outlined text-lg">sports_esports</span>
+          <span>Oyun İçi Kurallar</span>
+        </button>
+
+        <button data-target="ceza" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left whitespace-nowrap">
+          <span class="material-symbols-outlined text-lg">block</span>
+          <span>Ceza Sistemi</span>
+        </button>
+
+        <button data-target="discord" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left whitespace-nowrap">
+          <span class="material-symbols-outlined text-lg">chat</span>
+          <span>Discord Kuralları</span>
+        </button>
+      </aside>
+
+      <!-- Sağ İçerik -->
+      <section class="flex-1 w-full glass-panel rounded-2xl p-6 sm:p-8">
+        
+        <!-- 1. BİLET AÇ & CANLI DESTEK ALANI -->
+        <div id="tab-destek" class="tab-content space-y-8">
+          
+          <div class="border-b border-white/5 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-[#ff4e98]">support_agent</span> Destek & Rapor Merkezi
+              </h2>
+              <p class="text-xs text-gray-400 mt-1">Aynı anda en fazla 3 açık bilet oluşturabilir, çözülen biletlerini kendin kapatabilirsin.</p>
+            </div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-mono self-start sm:self-auto">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Yetkililer Aktif (Yanıt: ~15 Dk)
+            </div>
+          </div>
+
+          <!-- Kategori Hızlı Erişim Kartları -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            
+            <div class="p-5 rounded-xl bg-black/40 border border-white/5 hover:border-red-500/40 transition-all flex flex-col justify-between group">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="material-symbols-outlined text-red-400 text-2xl">gavel</span>
+                  <span class="text-[9px] font-mono uppercase px-2 py-0.5 rounded bg-red-500/10 text-red-300 border border-red-500/20">Tek Seferlik Rapor</span>
+                </div>
+                <h3 class="text-sm font-bold text-white group-hover:text-red-400 transition-colors">Hile / Kural İhlali Bildir</h3>
+                <p class="text-xs text-gray-400 mt-1 leading-relaxed">Maç içinde hile kullanan veya teaming yapan oyuncuları video kanıtıyla hızlıca raporla.</p>
+              </div>
+              <button type="button" onclick="selectTicketCategory('Hile Bildirimi', 'report')" class="mt-4 text-xs font-mono font-bold text-red-400 hover:underline flex items-center gap-1 cursor-pointer">
+                <span>Rapor Formuna Git</span>
+                <span class="material-symbols-outlined text-xs">arrow_downward</span>
+              </button>
+            </div>
+
+            <div class="p-5 rounded-xl bg-black/40 border border-white/5 hover:border-[#ff4e98]/40 transition-all flex flex-col justify-between group">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="material-symbols-outlined text-[#ff4e98] text-2xl">shopping_bag</span>
+                  <span class="text-[9px] font-mono uppercase px-2 py-0.5 rounded bg-[#ff4e98]/15 text-[#ff4e98] border border-[#ff4e98]/30">Canlı Sohbet Bileti</span>
+                </div>
+                <h3 class="text-sm font-bold text-white group-hover:text-[#ff4e98] transition-colors">Mağaza / Sipariş & Canlı Destek</h3>
+                <p class="text-xs text-gray-400 mt-1 leading-relaxed">Hesabına geçmeyen rütbeler veya özel sorunların için yetkiliyle karşılıklı sohbet başlat.</p>
+              </div>
+              <button type="button" onclick="selectTicketCategory('Mağaza Sorunları', 'chat')" class="mt-4 text-xs font-mono font-bold text-[#ff4e98] hover:underline flex items-center gap-1 cursor-pointer">
+                <span>Sohbet Bileti Aç</span>
+                <span class="material-symbols-outlined text-xs">arrow_downward</span>
+              </button>
+            </div>
+
+            <div class="p-5 rounded-xl bg-black/40 border border-white/5 hover:border-cyan-500/40 transition-all flex flex-col justify-between group">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="material-symbols-outlined text-cyan-400 text-2xl">bug_report</span>
+                  <span class="text-[9px] font-mono uppercase px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">Tek Seferlik Rapor</span>
+                </div>
+                <h3 class="text-sm font-bold text-white group-hover:text-cyan-400 transition-colors">Bug & Sistem Hatası</h3>
+                <p class="text-xs text-gray-400 mt-1 leading-relaxed">Harita açıkları, senaryo hataları veya lobi bug'larını yetkili ekibe raporla.</p>
+              </div>
+              <button type="button" onclick="selectTicketCategory('Hata / Bug', 'report')" class="mt-4 text-xs font-mono font-bold text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer">
+                <span>Rapor Formuna Git</span>
+                <span class="material-symbols-outlined text-xs">arrow_downward</span>
+              </button>
+            </div>
+
+            <div class="p-5 rounded-xl bg-black/40 border border-white/5 hover:border-purple-500/40 transition-all flex flex-col justify-between group">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="material-symbols-outlined text-purple-400 text-2xl">shield_question</span>
+                  <span class="text-[9px] font-mono uppercase px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">Canlı Sohbet Bileti</span>
+                </div>
+                <h3 class="text-sm font-bold text-white group-hover:text-purple-400 transition-colors">Ceza İtirazı & Hesap Desteği</h3>
+                <p class="text-xs text-gray-400 mt-1 leading-relaxed">Ceza itirazları veya hesap eşleme sorunları için moderatörlerle canlı görüşme başlat.</p>
+              </div>
+              <button type="button" onclick="selectTicketCategory('Ceza İtirazı', 'chat')" class="mt-4 text-xs font-mono font-bold text-purple-400 hover:underline flex items-center gap-1 cursor-pointer">
+                <span>Sohbet Bileti Aç</span>
+                <span class="material-symbols-outlined text-xs">arrow_downward</span>
+              </button>
+            </div>
+
+          </div>
+
+          <!-- Canlı Bilet Açma Formu, Sohbet Ekranı & Bilet Geçmişi -->
+          <div id="support-workspace" class="border-t border-white/10 pt-8">
+            
+            <div id="auth-warning" class="hidden mb-6 p-4 rounded-2xl bg-[#ff4e98]/10 border border-[#ff4e98]/30 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-[#ff4e98]">warning</span>
+                <span class="text-xs font-mono text-gray-300">Web üzerinden bilet açmak ve yetkililerle mesajlaşmak için oturum açmalısınız.</span>
+              </div>
+              <a href="/login" class="px-4 py-2 rounded-xl bg-[#ff4e98] text-white text-xs font-mono font-bold hover:brightness-110 transition-all whitespace-nowrap">
+                Giriş Yap &rarr;
+              </a>
+            </div>
+
+            <div id="ticket-alert" class="hidden mb-6 p-4 rounded-2xl text-xs font-mono border"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+              
+              <!-- SOL 3 KOLON: YENİ FORM VEYA CANLI SOHBET EKRANI -->
+              <div class="lg:col-span-3 bg-black/40 border border-white/10 rounded-2xl p-6 flex flex-col">
+                
+                <!-- A) YENİ TALEP / RAPOR OLUŞTURMA GÖRÜNÜMÜ -->
+                <div id="view-create-form">
+                  <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                      <span class="material-symbols-outlined text-[#ff4e98] text-lg">edit_document</span>
+                      <span id="form-mode-title">Yeni Destek / Rapor Talebi</span>
+                    </h3>
+                    <span id="form-mode-badge" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border border-[#ff4e98]/40 bg-[#ff4e98]/10 text-[#ff4e98]">
+                      Canlı Sohbet Destekli
+                    </span>
+                  </div>
+
+                  <form id="create-ticket-form" class="space-y-4">
+                    <div>
+                      <label class="block text-xs font-mono text-gray-300 font-semibold mb-1.5">İşlem Türü & Kategori</label>
+                      <select id="ticket-category" class="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-[#ff4e98]">
+                        <option value="Mağaza Sorunları" data-mode="chat">💬 Mağaza / Sipariş Sorunu (Canlı Sohbet)</option>
+                        <option value="Ceza İtirazı" data-mode="chat">💬 Ceza İtirazı - Unban/Unmute (Canlı Sohbet)</option>
+                        <option value="Hesap / Genel Destek" data-mode="chat">💬 Hesap & Genel Destek (Canlı Sohbet)</option>
+                        <option value="Hile Bildirimi" data-mode="report">🚩 Hile / Kural İhlali Bildirimi (Tek Seferlik Rapor)</option>
+                        <option value="Hata / Bug" data-mode="report">🐞 Oyun İçi Hata & Bug (Tek Seferlik Rapor)</option>
+                      </select>
+                    </div>
+
+                    <div id="report-extra-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-xs font-mono text-gray-300 font-semibold mb-1.5">Şüpheli Nick / Arena</label>
+                        <input id="report-suspect" type="text" placeholder="Örn: DarkBlade99" class="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-red-400"/>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-mono text-gray-300 font-semibold mb-1.5">Kanıt Linki (YouTube / SS)</label>
+                        <input id="report-proof" type="url" placeholder="https://youtu.be/..." class="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-red-400"/>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-mono text-gray-300 font-semibold mb-1.5">Konu Başlığı</label>
+                      <input id="ticket-title" type="text" required placeholder="Sorunu kısaca özetleyin..." class="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-2.5 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-[#ff4e98]"/>
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-mono text-gray-300 font-semibold mb-1.5">Açıklama / İlk Mesajınız</label>
+                      <textarea id="ticket-message" rows="4" required placeholder="Detayları yazın. Canlı bilet açtığınızda yetkililer bu mesajın altına sorularını ve yanıtlarını yazacaktır..." class="w-full bg-black/60 border border-white/10 rounded-xl p-3 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-[#ff4e98] resize-none"></textarea>
+                    </div>
+
+                    <button id="ticket-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#ff4e98] to-[#e01e74] hover:brightness-110 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-[#ff4e98]/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+                      <span class="material-symbols-outlined text-sm">send</span>
+                      <span id="submit-btn-text">Sohbet Biletini Başlat</span>
+                    </button>
+                  </form>
+                </div>
+
+                <!-- B) KARŞILIKLI CANLI SOHBET (TICKET CHAT) GÖRÜNÜMÜ -->
+                <div id="view-ticket-chat" class="hidden flex-col h-[430px]">
+                  <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-3 mb-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span id="chat-ticket-id" class="text-[10px] font-mono font-bold text-[#ff4e98]">#1042</span>
+                        <span id="chat-ticket-status" class="text-[9px] font-mono px-2 py-0.5 rounded border">Açık</span>
+                      </div>
+                      <h4 id="chat-ticket-title" class="text-sm font-bold text-white truncate mt-0.5">Bilet Başlığı</h4>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                      <button id="btn-close-own-ticket" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-mono font-bold text-rose-300 flex items-center gap-1 cursor-pointer">
+                        <span class="material-symbols-outlined text-sm">check_circle</span> Bileti Kapat
+                      </button>
+                      <button id="btn-back-to-form" type="button" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-gray-300 flex items-center gap-1 cursor-pointer">
+                        <span class="material-symbols-outlined text-sm">add</span> Yeni Bilet
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="chat-messages-box" class="flex-1 overflow-y-auto chat-scroll space-y-3 pr-1 py-2"></div>
+
+                  <form id="chat-reply-form" class="mt-3 pt-3 border-t border-white/10 flex gap-2">
+                    <input 
+                      id="chat-reply-input" 
+                      type="text" 
+                      placeholder="Yetkiliye yanıt yazın..." 
+                      autocomplete="off"
+                      class="flex-1 bg-black/60 border border-white/10 rounded-xl px-4 py-2.5 text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-[#ff4e98]"
+                    />
+                    <button id="chat-reply-submit" type="submit" class="px-4 py-2.5 rounded-xl bg-[#ff4e98] hover:brightness-110 text-white text-xs font-mono font-bold flex items-center gap-1 cursor-pointer active:scale-95 disabled:opacity-40">
+                      <span class="material-symbols-outlined text-sm">send</span>
+                      <span>Gönder</span>
+                    </button>
+                  </form>
+                </div>
+
+              </div>
+
+              <!-- SAĞ 2 KOLON: BİLETLERİM & AKTİF SOHBETLERİM -->
+              <div class="lg:col-span-2 bg-black/40 border border-white/10 rounded-2xl p-6 flex flex-col">
+                <div class="flex items-center justify-between mb-2 border-b border-white/5 pb-2">
+                  <span class="text-xs font-bold text-white font-mono flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-purple-400 text-sm">forum</span>
+                    Biletlerim & Sohbetler
+                  </span>
+                  <button id="refresh-tickets-btn" type="button" class="text-gray-400 hover:text-white transition-colors cursor-pointer" title="Yenile">
+                    <span class="material-symbols-outlined text-sm">refresh</span>
+                  </button>
+                </div>
+                <p class="text-[10px] font-mono text-gray-500 mb-3">
+                  Yetkili yanıtlarını görmek ve mesajlaşmak için listedeki bilete tıklayın.
+                </p>
+
+                <div id="tickets-list" class="space-y-2.5 flex-1 overflow-y-auto chat-scroll max-h-[340px] pr-1">
+                  <div class="text-center py-10 font-mono text-gray-500 text-xs">
+                    Yükleniyor...
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/5 flex items-center gap-3 text-xs text-gray-400">
+            <span class="material-symbols-outlined text-yellow-400 text-lg flex-shrink-0">info</span>
+            <span>Açtığınız tüm biletler anlık olarak yetkili panelimize düşer. Sorununuz çözüldüğünde üstteki "Bileti Kapat" butonuyla talebinizi kapatabilirsiniz.</span>
+          </div>
+
+        </div>
+
+        <!-- 2. SIKÇA SORULAN SORULAR (S.S.S.) -->
+        <div id="tab-sss" class="tab-content hidden space-y-4">
+          <div class="border-b border-white/5 pb-4">
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+              <span class="material-symbols-outlined text-yellow-400">help</span> Sıkça Sorulan Sorular
+            </h2>
+            <p class="text-xs text-gray-400 mt-1">Sunucuya katılmadan önce en çok merak edilen konular.</p>
+          </div>
+
+          <div class="space-y-3">
+            <details class="group bg-black/30 border border-white/5 rounded-xl p-4 transition-all open:border-[#ff4e98]/40">
+              <summary class="font-bold text-xs sm:text-sm text-white flex items-center justify-between cursor-pointer list-none select-none">
+                <span>Sunucu hangi Minecraft sürümlerini destekliyor?</span>
+                <span class="material-symbols-outlined text-sm text-gray-500 group-open:rotate-180 transition-transform">expand_more</span>
+              </summary>
+              <p class="text-xs text-gray-400 mt-3 leading-relaxed border-t border-white/5 pt-2">
+                Sunucumuz 1.21.2 tabanlı PvP hit algılamasına sahip olup, ViaVersion altyapımız sayesinde 1.21.2 ile 26.x arasındaki tüm istemcilerle sorunsuz giriş yapabilirsiniz.
+              </p>
+            </details>
+
+            <details class="group bg-black/30 border border-white/5 rounded-xl p-4 transition-all open:border-[#ff4e98]/40">
+              <summary class="font-bold text-xs sm:text-sm text-white flex items-center justify-between cursor-pointer list-none select-none">
+                <span>Satın aldığım VIP ve ürünler ne zaman teslim edilir?</span>
+                <span class="material-symbols-outlined text-sm text-gray-500 group-open:rotate-180 transition-transform">expand_more</span>
+              </summary>
+              <p class="text-xs text-gray-400 mt-3 leading-relaxed border-t border-white/5 pt-2">
+                Yapılan tüm ödemeler anında sisteme yansır ve oyun içi teslimat genellikle 1-3 dakika içerisinde otomatik gerçekleşir. Profilim &gt; Cüzdan &amp; Siparişler sekmesinden canlı teslimat durumunu takip edebilirsiniz.
+              </p>
+            </details>
+
+            <details class="group bg-black/30 border border-white/5 rounded-xl p-4 transition-all open:border-[#ff4e98]/40">
+              <summary class="font-bold text-xs sm:text-sm text-white flex items-center justify-between cursor-pointer list-none select-none">
+                <span>OptiFine veya Lunar Client kullanmak serbest mi?</span>
+                <span class="material-symbols-outlined text-sm text-gray-500 group-open:rotate-180 transition-transform">expand_more</span>
+              </summary>
+              <p class="text-xs text-gray-400 mt-3 leading-relaxed border-t border-white/5 pt-2">
+                Evet. Badlion, Lunar Client, Feather, Labymod veya saf Forge/OptiFine gibi performans istemcilerini haksız avantaj (makro, minimap oyuncu radarı vb.) içermediği sürece dilediğiniz gibi kullanabilirsiniz.
+              </p>
+            </details>
+
+            <details class="group bg-black/30 border border-white/5 rounded-xl p-4 transition-all open:border-[#ff4e98]/40">
+              <summary class="font-bold text-xs sm:text-sm text-white flex items-center justify-between cursor-pointer list-none select-none">
+                <span>Turnuvalara katılmak ücretli mi?</span>
+                <span class="material-symbols-outlined text-sm text-gray-500 group-open:rotate-180 transition-transform">expand_more</span>
+              </summary>
+              <p class="text-xs text-gray-400 mt-3 leading-relaxed border-t border-white/5 pt-2">
+                Hayır. Tüm haftalık ve sezonluk büyük turnuvalarımız topluluğa tamamen açık ve ücretsizdir.
+              </p>
+            </details>
+          </div>
+        </div>
+
+        <!-- 3. OYUN İÇİ KURALLAR -->
+        <div id="tab-oyunIci" class="tab-content hidden space-y-6">
+          <div class="border-b border-white/5 pb-4">
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+              <span class="material-symbols-outlined text-[#ff4e98]">sports_esports</span> Oyun İçi Kurallar
+            </h2>
+            <p class="text-xs text-gray-400 mt-1">UHC maçları, FFA ve lobi içinde geçerli bağlayıcı kurallar.</p>
+          </div>
+
+          <div class="space-y-4 text-xs sm:text-sm text-gray-300 leading-relaxed">
+            <div class="bg-black/35 p-4 rounded-xl border border-white/5">
+              <strong class="text-white block mb-1">1. Hile ve Üçüncü Parti Yazılımlar</strong>
+              Killaura, Reach, Fly, Speed, X-Ray veya donanım makroları kesinlikle yasaktır. Tespiti halinde sınırsız uzaklaştırma uygulanır.
+            </div>
+            <div class="bg-black/35 p-4 rounded-xl border border-white/5">
+              <strong class="text-white block mb-1">2. Takım Olma (Teaming) İhlali</strong>
+              Tek kişilik (Solo) maçlarda başka bir oyuncuyla anlaşmalı savaşmak, paslaşmak veya krosluk yapmak diskalifiye ve ban sebebidir.
+            </div>
+            <div class="bg-black/35 p-4 rounded-xl border border-white/5">
+              <strong class="text-white block mb-1">3. Bug ve Açık Kullanımı</strong>
+              Harita dışına çıkma, blok içine gömülme veya sunucu duplication açıklarını suistimal etmek sınırsız ban sebebidir.
+            </div>
+            <div class="bg-black/35 p-4 rounded-xl border border-white/5">
+              <strong class="text-white block mb-1">4. Combat Log (Savaştan Kaçma)</strong>
+              PvP esnasında sunucudan bilerek çıkmak envanter kaybı ve maçtan geçici men cezası ile sonuçlanır.
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. CEZA SİSTEMİ TABLOSU -->
+        <div id="tab-ceza" class="tab-content hidden space-y-6">
+          <div class="border-b border-white/5 pb-4">
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+              <span class="material-symbols-outlined text-red-500">block</span> Ceza Sistemi
+            </h2>
+            <p class="text-xs text-gray-400 mt-1">İhlallere karşılık uygulanan standart yaptırım cetveli.</p>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-gray-300">
+              <thead class="bg-white/5 text-gray-400 uppercase font-mono">
+                <tr>
+                  <th class="p-3 rounded-l-lg">İhlal Türü</th>
+                  <th class="p-3">İlk İhlal</th>
+                  <th class="p-3">İkinci İhlal</th>
+                  <th class="p-3 rounded-r-lg">Üçüncü İhlal</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/5">
+                <tr>
+                  <td class="p-3 font-semibold text-white">Hile Kullanımı</td>
+                  <td class="p-3 text-red-400 font-mono">30 Gün Ban</td>
+                  <td class="p-3 text-red-500 font-mono">Süresiz Ban</td>
+                  <td class="p-3 text-red-600 font-mono">IP / HWID Ban</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-semibold text-white">Küfür / Hakaret</td>
+                  <td class="p-3 font-mono">1 Saat Mute</td>
+                  <td class="p-3 font-mono">1 Gün Mute</td>
+                  <td class="p-3 text-red-400 font-mono">7 Gün Ban</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-semibold text-white">Teaming (Solo UHC)</td>
+                  <td class="p-3 font-mono">3 Gün Ban</td>
+                  <td class="p-3 font-mono">7 Gün Ban</td>
+                  <td class="p-3 text-red-400 font-mono">30 Gün Ban</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-semibold text-white">Reklam Yapmak</td>
+                  <td class="p-3 text-red-500 font-mono" colspan="3">Doğrudan Süresiz Uzaklaştırma</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 5. DISCORD KURALLARI -->
+        <div id="tab-discord" class="tab-content hidden space-y-6">
+          <div class="border-b border-white/5 pb-4">
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+              <span class="material-symbols-outlined text-[#5865F2]">chat</span> Discord Kuralları
+            </h2>
+            <p class="text-xs text-gray-400 mt-1">Sesli ve yazılı kanallarda geçerli ahlak ve düzen kuralları.</p>
+          </div>
+
+          <div class="space-y-4 text-xs sm:text-sm text-gray-300 leading-relaxed">
+            <div class="bg-black/35 p-4 rounded-xl border border-white/5">
+              <strong class="text-white block mb-1">1. Saygı ve Topluluk Ahlakı</strong>
+              Küfür, argo, kişisel değerlere saldırı veya din/millet düşmanlığı kesinlikle yasaktır.
+            </div>
+            <div class="bg-black/35 p-4 rounded-xl border border-white/5">
+              <strong class="text-white block mb-1">2. Reklam ve Yetkisiz DM</strong>
+              Özel mesajlar (DM) dahil başka bir sunucunun linkini paylaşmak doğrudan sunucudan atılma sebebidir.
+            </div>
+            <div class="bg-black/35 p-4 rounded-xl border border-white/5">
+              <strong class="text-white block mb-1">3. Sesli Odalarda Rahatsızlık</strong>
+              Ses değiştirici veya mikrofona kasıtlı bağırmak kalıcı sesli kanal yasağı ile cezalandırılır.
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    import { apiFetch, escapeHtml, getStoredUser, getToken } from '../lib/api';
+
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-target');
+        tabBtns.forEach(b => {
+          b.classList.remove('bg-[#ff4e98]', 'text-white', 'shadow-md', 'shadow-[#ff4e98]/20');
+          b.classList.add('text-gray-400');
+        });
+        btn.classList.add('bg-[#ff4e98]', 'text-white', 'shadow-md', 'shadow-[#ff4e98]/20');
+        btn.classList.remove('text-gray-400');
+
+        tabContents.forEach(content => content.classList.add('hidden'));
+        document.getElementById(`tab-${target}`)?.classList.remove('hidden');
+      });
+    });
+
+    const categorySelect = document.getElementById('ticket-category') as HTMLSelectElement;
+    const reportExtraFields = document.getElementById('report-extra-fields');
+    const formModeBadge = document.getElementById('form-mode-badge');
+    const submitBtnText = document.getElementById('submit-btn-text');
+    const viewCreateForm = document.getElementById('view-create-form');
+    const viewTicketChat = document.getElementById('view-ticket-chat');
+    const btnBackToForm = document.getElementById('btn-back-to-form');
+    const btnCloseOwnTicket = document.getElementById('btn-close-own-ticket') as HTMLButtonElement | null;
+
+    const updateFormModeUI = () => {
+      if (!categorySelect) return;
+      const opt = categorySelect.options[categorySelect.selectedIndex];
+      const mode = opt?.getAttribute('data-mode') || 'chat';
+
+      if (mode === 'report') {
+        reportExtraFields?.classList.remove('hidden');
+        if (formModeBadge) {
+          formModeBadge.textContent = 'Tek Seferlik Rapor';
+          formModeBadge.className = 'text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border border-red-500/40 bg-red-500/10 text-red-300';
+        }
+        if (submitBtnText) submitBtnText.textContent = 'Raporu Yetkililere İlet';
+      } else {
+        reportExtraFields?.classList.add('hidden');
+        if (formModeBadge) {
+          formModeBadge.textContent = 'Canlı Sohbet Destekli';
+          formModeBadge.className = 'text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border border-[#ff4e98]/40 bg-[#ff4e98]/10 text-[#ff4e98]';
+        }
+        if (submitBtnText) submitBtnText.textContent = 'Sohbet Biletini Başlat';
+      }
+    };
+
+    categorySelect?.addEventListener('change', updateFormModeUI);
+
+    (window as any).selectTicketCategory = (catName: string) => {
+      viewTicketChat?.classList.add('hidden');
+      viewTicketChat?.classList.remove('flex');
+      viewCreateForm?.classList.remove('hidden');
+      if (categorySelect) {
+        categorySelect.value = catName;
+        updateFormModeUI();
+        document.getElementById('support-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    };
+
+    btnBackToForm?.addEventListener('click', () => {
+      viewTicketChat?.classList.add('hidden');
+      viewTicketChat?.classList.remove('flex');
+      viewCreateForm?.classList.remove('hidden');
+    });
+
+    const token = getToken();
+    const currentUser = getStoredUser();
+    const authWarning = document.getElementById('auth-warning');
+    const form = document.getElementById('create-ticket-form') as HTMLFormElement;
+    const submitBtn = document.getElementById('ticket-submit-btn') as HTMLButtonElement;
+    const alertBox = document.getElementById('ticket-alert');
+    const ticketsList = document.getElementById('tickets-list');
+    const refreshBtn = document.getElementById('refresh-tickets-btn');
+    const replyForm = document.getElementById('chat-reply-form') as HTMLFormElement;
+    const replyInput = document.getElementById('chat-reply-input') as HTMLInputElement;
+    const replySubmit = document.getElementById('chat-reply-submit') as HTMLButtonElement | null;
+
+    let userTickets: any[] = [];
+    let activeTicketId: number | null = null;
+
+    const getStatusBadge = (status: string) => {
+      if (status === 'Çözüldü') return 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10';
+      if (status === 'Yanıtlandı') return 'text-cyan-300 border-cyan-500/40 bg-cyan-500/10';
+      if (status === 'Kapatıldı') return 'text-gray-400 border-white/10 bg-white/5';
+      return 'text-[#ff4e98] border-[#ff4e98]/40 bg-[#ff4e98]/10';
+    };
+
+    const showAlert = (msg: string, type: 'success' | 'error') => {
+      if (!alertBox) return;
+      alertBox.textContent = msg;
+      alertBox.className = type === 'success'
+        ? 'block mb-6 p-4 rounded-2xl text-xs font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+        : 'block mb-6 p-4 rounded-2xl text-xs font-mono border border-rose-500/40 bg-rose-500/10 text-rose-300';
+      setTimeout(() => { alertBox.className = 'hidden'; }, 4000);
+    };
+
+    const openTicketChat = (ticketId: number) => {
+      const ticket = userTickets.find(t => Number(t.id) === Number(ticketId));
+      if (!ticket) return;
+
+      activeTicketId = ticket.id;
+      viewCreateForm?.classList.add('hidden');
+      viewTicketChat?.classList.remove('hidden');
+      viewTicketChat?.classList.add('flex');
+
+      const idEl = document.getElementById('chat-ticket-id');
+      const titleEl = document.getElementById('chat-ticket-title');
+      const statusEl = document.getElementById('chat-ticket-status');
+      const messagesBox = document.getElementById('chat-messages-box');
+
+      if (idEl) idEl.textContent = `#${ticket.id} • ${ticket.category}`;
+      if (titleEl) titleEl.textContent = ticket.title;
+      if (statusEl) {
+        statusEl.textContent = ticket.status;
+        statusEl.className = `text-[9px] font-mono px-2 py-0.5 rounded border ${getStatusBadge(ticket.status)}`;
+      }
+
+      const isClosed = ticket.status === 'Çözüldü' || ticket.status === 'Kapatıldı';
+      if (replyInput) {
+        replyInput.disabled = isClosed;
+        replyInput.placeholder = isClosed ? 'Bu bilet kapatıldı, yeni mesaj gönderilemez.' : 'Yetkiliye yanıt yazın...';
+      }
+      if (replySubmit) replySubmit.disabled = isClosed;
+      if (btnCloseOwnTicket) btnCloseOwnTicket.classList.toggle('hidden', isClosed);
+
+      const msgs = (ticket.messages && ticket.messages.length > 0 ? ticket.messages : [{ sender: ticket.username, role: 'Oyuncu', isStaff: false, text: ticket.message, time: '' }])
+        .filter((m: any) => !m.isInternal);
+
+      if (messagesBox) {
+        messagesBox.innerHTML = msgs.map((m: any) => {
+          const safeSender = escapeHtml(m.sender);
+          const safeText = escapeHtml(m.text);
+          const safeRole = escapeHtml(m.role || 'Yetkili');
+          const safeTime = escapeHtml(m.time || '');
+
+          if (m.isStaff) {
+            return `
+              <div class="flex items-start gap-2.5">
+                <img src="https://mc-heads.net/avatar/${encodeURIComponent(m.sender)}/32" class="w-7 h-7 rounded-lg border border-cyan-500/40 mt-0.5" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/32'" />
+                <div class="max-w-[82%] rounded-2xl rounded-tl-none bg-cyan-950/40 border border-cyan-500/30 p-3 text-xs">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="font-bold text-white font-mono">${safeSender}</span>
+                    <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">${safeRole}</span>
+                    <span class="text-[9px] font-mono text-gray-500 ml-auto">${safeTime}</span>
+                  </div>
+                  <p class="text-gray-200 font-mono leading-relaxed break-words">${safeText}</p>
+                </div>
+              </div>
+            `;
+          } else {
+            return `
+              <div class="flex items-start justify-end gap-2.5">
+                <div class="max-w-[82%] rounded-2xl rounded-tr-none bg-[#ff4e98]/15 border border-[#ff4e98]/35 p-3 text-xs">
+                  <div class="flex items-center justify-end gap-2 mb-1">
+                    <span class="text-[9px] font-mono text-gray-400">${safeTime}</span>
+                    <span class="font-bold text-[#ff4e98] font-mono">Sen (${safeSender})</span>
+                  </div>
+                  <p class="text-white font-mono leading-relaxed break-words">${safeText}</p>
+                </div>
+              </div>
+            `;
+          }
+        }).join('');
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+      }
+    };
+
+    const renderTicketsList = () => {
+      if (!ticketsList) return;
+      if (!currentUser) {
+        ticketsList.innerHTML = `<div class="text-center py-8 font-mono text-gray-500 text-xs">Biletlerinizi görmek için giriş yapmalısınız.</div>`;
+        return;
+      }
+      if (!userTickets || userTickets.length === 0) {
+        ticketsList.innerHTML = `<div class="text-center py-8 font-mono text-gray-500 text-xs">Henüz bir biletiniz yok.</div>`;
+        return;
+      }
+
+      ticketsList.innerHTML = userTickets.map((t: any) => {
+        const visibleMsgs = (t.messages || []).filter((m: any) => !m.isInternal);
+        const lastMsg = visibleMsgs.length > 0 ? visibleMsgs[visibleMsgs.length - 1].text : t.message;
+        return `
+          <div data-ticket-id="${t.id}" class="ticket-item-card p-3 rounded-xl bg-black/50 border ${Number(t.id) === Number(activeTicketId) ? 'border-[#ff4e98]' : 'border-white/5'} hover:border-[#ff4e98]/50 transition-all space-y-1.5 cursor-pointer group">
+            <div class="flex items-center justify-between">
+              <span class="text-[9px] font-mono text-gray-400 uppercase tracking-wider">#${t.id} • ${escapeHtml(t.category)}</span>
+              <span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${getStatusBadge(t.status)}">
+                ${escapeHtml(t.status)}
+              </span>
+            </div>
+            <div class="text-xs font-bold text-white group-hover:text-[#ff4e98] transition-colors truncate font-mono">${escapeHtml(t.title)}</div>
+            <p class="text-[10px] text-gray-400 font-mono line-clamp-1 leading-relaxed">${escapeHtml(lastMsg)}</p>
+            <div class="text-[9px] font-mono text-[#ff4e98] flex items-center gap-1 pt-0.5">
+              <span class="material-symbols-outlined text-xs">chat</span> Sohbeti Aç &rarr;
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.ticket-item-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const id = Number(card.getAttribute('data-ticket-id'));
+          openTicketChat(id);
+          renderTicketsList();
+        });
+      });
+    };
+
+    const loadUserTickets = async () => {
+      if (!currentUser || !ticketsList) return;
+      try {
+        const res = await apiFetch(`/api/tickets/${encodeURIComponent(currentUser.username)}`);
+        if (!res.ok) throw new Error();
+        userTickets = await res.json();
+        renderTicketsList();
+        if (activeTicketId) openTicketChat(activeTicketId);
+      } catch {
+        ticketsList.innerHTML = `<div class="text-center py-8 font-mono text-rose-400 text-xs">API bağlantısı kurulamadı.</div>`;
+      }
+    };
+
+    if (!token || !currentUser) {
+      authWarning?.classList.remove('hidden');
+      if (submitBtn) submitBtn.disabled = true;
+      form?.classList.add('opacity-40', 'pointer-events-none', 'select-none');
+      renderTicketsList();
+    } else {
+      loadUserTickets();
+      setInterval(() => {
+        if (!document.hidden && currentUser) loadUserTickets();
+      }, 5000);
+    }
+
+    refreshBtn?.addEventListener('click', loadUserTickets);
+
+    btnCloseOwnTicket?.addEventListener('click', async () => {
+      if (!activeTicketId || !currentUser) return;
+      if (!confirm(`#${activeTicketId} numaralı destek biletini kapatmak istediğinize emin misiniz?`)) return;
+
+      btnCloseOwnTicket.disabled = true;
+      try {
+        const res = await apiFetch(`/api/tickets/${activeTicketId}/close`, { method: 'PUT' });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          showAlert(data.message || 'Biletiniz kapatıldı.', 'success');
+          await loadUserTickets();
+        } else {
+          showAlert(data.message || 'Bilet kapatılamadı.', 'error');
+        }
+      } catch {
+        showAlert('API bağlantı hatası!', 'error');
+      } finally {
+        btnCloseOwnTicket.disabled = false;
+      }
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) {
+        showAlert('Bilet açmak için önce giriş yapmalısınız.', 'error');
+        return;
+      }
+
+      const category = categorySelect.value;
+      const title = (document.getElementById('ticket-title') as HTMLInputElement).value.trim();
+      const message = (document.getElementById('ticket-message') as HTMLTextAreaElement).value.trim();
+      const suspect = (document.getElementById('report-suspect') as HTMLInputElement)?.value.trim();
+      const proof = (document.getElementById('report-proof') as HTMLInputElement)?.value.trim();
+
+      if (!title || !message) {
+        showAlert('Lütfen başlık ve mesaj alanlarını doldurun.', 'error');
+        return;
+      }
+
+      const fullFirstMessage = suspect || proof
+        ? `[Şüpheli: ${suspect || '-'} | Kanıt: ${proof || '-'}] ${message}`
+        : message;
+
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await apiFetch('/api/tickets', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: currentUser.username,
+            category,
+            title,
+            message: fullFirstMessage
+          })
+        }, { json: true });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          form.reset();
+          updateFormModeUI();
+          await loadUserTickets();
+          showAlert('Talebiniz oluşturuldu! Sohbet ekranı açıldı.', 'success');
+          if (data.ticketId) openTicketChat(data.ticketId);
+        } else {
+          showAlert(data.message || 'Bilet oluşturulamadı.', 'error');
+        }
+      } catch {
+        showAlert('API bağlantı hatası!', 'error');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+
+    replyForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = replyInput.value.trim();
+      if (!text || !activeTicketId || !currentUser) return;
+
+      try {
+        const res = await apiFetch(`/api/tickets/${activeTicketId}/reply`, {
+          method: 'POST',
+          body: JSON.stringify({
+            sender: currentUser.username,
+            role: 'Oyuncu',
+            isStaff: false,
+            isInternal: false,
+            text
+          })
+        }, { json: true });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          replyInput.value = '';
+          await loadUserTickets();
+        } else {
+          showAlert(data.message || 'Mesaj gönderilemedi.', 'error');
+        }
+      } catch {
+        showAlert('API bağlantı hatası!', 'error');
+      }
+    });
+  </script>
+</BaseLayout>
