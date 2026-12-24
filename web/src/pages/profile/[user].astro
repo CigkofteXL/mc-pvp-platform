@@ -1,0 +1,1198 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import KitBadge from '../../components/KitBadge.astro';
+import { API_BASE, getKitBadge } from '../../lib/api';
+
+export const prerender = false;
+
+const { user } = Astro.params;
+const targetUsername = user || 'Player';
+const encodedTarget = encodeURIComponent(targetUsername);
+
+interface MatchRecord {
+  id?: string;
+  server?: string;
+  mode: string;
+  opponent: string;
+  result: string;
+  score: string;
+  eloChange?: string;
+  time: string;
+}
+
+interface ApiPlayerProfile {
+  username: string;
+  clan?: string;
+  title?: string;
+  totalPoints?: number;
+  globalRank?: number;
+  region?: string;
+  isOnline?: boolean;
+  currentServer?: string | null;
+  elo?: number | null;
+  duelElo?: number | null;
+  uhcElo?: number | null;
+  kitTiers?: Record<string, string>;
+  peakTiers?: Record<string, string>;
+  retiredKits?: Record<string, boolean>;
+  kills?: number | null;
+  deaths?: number | null;
+  wins?: number | null;
+  losses?: number | null;
+  killstreak?: number | null;
+  playtimeHours?: number | null;
+  recentMatches?: MatchRecord[];
+}
+
+interface DbUserProfile {
+  username: string;
+  discordId?: string;
+  discordTag?: string;
+  bio?: string;
+  favoriteKit?: string;
+  role?: string;
+  customTitle?: string;
+  youtube?: string;
+  twitch?: string;
+  tiktok?: string;
+  ggCount?: number;
+}
+
+let apiData: ApiPlayerProfile | null = null;
+let dbUser: DbUserProfile | null = null;
+
+try {
+  const res = await fetch(`${API_BASE}/api/player/${encodedTarget}`);
+  if (res.ok) {
+    apiData = await res.json();
+  }
+} catch (error) {
+  console.error("Profil API'sine bağlanırken hata oluştu:", error);
+}
+
+try {
+  const userRes = await fetch(`${API_BASE}/api/user/profile/${encodedTarget}`);
+  if (userRes.ok) {
+    dbUser = await userRes.json();
+  }
+} catch {}
+
+const isRanked = apiData !== null && Boolean(apiData.username);
+const username = apiData?.username || dbUser?.username || targetUsername;
+const encodedUsername = encodeURIComponent(username);
+
+const overallTitle = isRanked && apiData?.title ? apiData.title : 'Derecesiz Oyuncu';
+const totalPoints = apiData?.totalPoints ?? 0;
+const globalRank = isRanked && apiData?.globalRank ? `#${apiData.globalRank} Sıralama` : '#-- Derecesiz';
+const region = (apiData?.region || '').trim() || '--';
+const isOnline = apiData?.isOnline === true;
+const currentServerLabel = apiData?.currentServer ? apiData.currentServer.toUpperCase() : null;
+const initialGgCount = dbUser?.ggCount ?? 0;
+const favoriteKitMeta = getKitBadge(dbUser?.favoriteKit);
+
+// Sosyal Link Formatlayıcılar
+const buildYoutubeUrl = (raw?: string) => {
+  if (!raw || !raw.trim()) return null;
+  const val = raw.trim();
+  if (val.startsWith('http://') || val.startsWith('https://')) return val;
+  if (val.includes('youtube.com') || val.includes('youtu.be')) return `https://${val}`;
+  return `https://youtube.com/${val.startsWith('@') ? val : '@' + val}`;
+};
+
+const buildTiktokUrl = (raw?: string) => {
+  if (!raw || !raw.trim()) return null;
+  const val = raw.trim();
+  if (val.startsWith('http://') || val.startsWith('https://')) return val;
+  if (val.includes('tiktok.com')) return `https://${val}`;
+  return `https://www.tiktok.com/${val.startsWith('@') ? val : '@' + val}`;
+};
+
+const detectStreamPlatform = (raw?: string): { platform: 'kick' | 'twitch' | 'other'; url: string; label: string } | null => {
+  if (!raw || !raw.trim()) return null;
+  const val = raw.trim();
+  const lower = val.toLowerCase();
+  const fullUrl = (lower.startsWith('http://') || lower.startsWith('https://'))
+    ? val
+    : (val.includes('.') ? `https://${val}` : `https://kick.com/${val.replace('@', '')}`);
+
+  if (lower.includes('twitch.tv') || lower.includes('twitch')) {
+    return { platform: 'twitch', url: fullUrl, label: 'Twitch' };
+  }
+  if (lower.includes('kick.com') || !val.includes('.')) {
+    return { platform: 'kick', url: fullUrl, label: 'Kick' };
+  }
+  return { platform: 'other', url: fullUrl, label: 'Canlı Yayın' };
+};
+
+const ytUrl = buildYoutubeUrl(dbUser?.youtube);
+const tiktokUrl = buildTiktokUrl(dbUser?.tiktok);
+const streamInfo = detectStreamPlatform(dbUser?.twitch);
+
+const hasElo = typeof apiData?.elo === 'number';
+const hasKdStats = typeof apiData?.kills === 'number' && typeof apiData?.deaths === 'number';
+const kills = hasKdStats ? apiData!.kills! : null;
+const deaths = hasKdStats ? apiData!.deaths! : null;
+const kdRatio = hasKdStats ? (kills! / Math.max(1, deaths!)).toFixed(2) : null;
+
+const hasWinStats = typeof apiData?.wins === 'number' && typeof apiData?.losses === 'number';
+const wins = hasWinStats ? apiData!.wins! : null;
+const losses = hasWinStats ? apiData!.losses! : null;
+const totalMatches = hasWinStats ? wins! + losses! : 0;
+const winRate = hasWinStats && totalMatches > 0
+  ? Math.min(100, Math.round((wins! / totalMatches) * 100))
+  : null;
+
+const hasStreak = typeof apiData?.killstreak === 'number';
+const bestStreak = hasStreak ? apiData!.killstreak! : null;
+
+const hasPlaytime = typeof apiData?.playtimeHours === 'number';
+const playtime = hasPlaytime ? apiData!.playtimeHours! : null;
+
+const getTierBadgeStyle = (tier: string) => {
+  const t = tier?.toUpperCase() || '';
+  if (t.startsWith('HT1')) return 'text-amber-300 border-amber-500/40 bg-amber-500/10';
+  if (t.startsWith('LT1')) return 'text-[#ff4e98] border-[#ff4e98]/40 bg-[#ff4e98]/10';
+  if (t.startsWith('HT2')) return 'text-purple-300 border-purple-500/40 bg-purple-500/10';
+  if (t.startsWith('LT2')) return 'text-cyan-300 border-cyan-500/40 bg-cyan-500/10';
+  if (t.startsWith('HT3')) return 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10';
+  if (t.startsWith('LT3')) return 'text-blue-300 border-blue-500/40 bg-blue-500/10';
+  if (t.startsWith('HT4') || t.startsWith('LT4')) return 'text-orange-300 border-orange-500/40 bg-orange-500/10';
+  if (t.startsWith('HT5') || t.startsWith('LT5')) return 'text-rose-300 border-rose-500/40 bg-rose-500/10';
+  return 'text-gray-400 border-gray-600/40 bg-gray-500/10';
+};
+
+const getMatchResultBadge = (result: string) => {
+  const r = (result || '').toUpperCase();
+  if (r.includes('MAĞLUB') || r.includes('LOSS') || r.includes('YENİLGİ')) {
+    return 'bg-rose-500/15 text-rose-300 border-rose-500/35';
+  }
+  if (r.includes('BERABER') || r.includes('DRAW')) {
+    return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+  }
+  return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+};
+
+const activeKits = apiData?.kitTiers ? Object.entries(apiData.kitTiers).map(([kit, tier]) => ({
+  rawKey: kit,
+  mode: getKitBadge(kit).label,
+  tier: tier,
+  peakTier: apiData?.peakTiers?.[kit] || tier,
+  isRetired: Boolean(apiData?.retiredKits?.[kit]),
+  status: apiData?.retiredKits?.[kit] ? 'Emekli (Retired)' : 'Aktif',
+  color: getTierBadgeStyle(tier)
+})) : [];
+
+// Favori Kit Tier Rozeti: Oyuncunun seçtiği favori kitin tier'ını önceliklendirir
+const favKitKey = (dbUser?.favoriteKit || '').trim().toLowerCase();
+const normalizedKitTiers: Record<string, string> = {};
+if (apiData?.kitTiers) {
+  for (const [k, v] of Object.entries(apiData.kitTiers)) {
+    normalizedKitTiers[k.trim().toLowerCase()] = v;
+  }
+}
+const favKitTier = favKitKey ? normalizedKitTiers[favKitKey] : undefined;
+
+const mainTier = isRanked
+  ? (favKitTier || normalizedKitTiers['uhc'] || activeKits[0]?.tier || 'Derecesiz')
+  : 'Derecesiz';
+
+const mainTierKitLabel = favKitTier
+  ? favoriteKitMeta.label
+  : (normalizedKitTiers['uhc'] ? 'UHC' : (activeKits[0]?.mode || null));
+
+const mainTierStyle = isRanked && mainTier !== 'Derecesiz'
+  ? getTierBadgeStyle(mainTier) 
+  : 'text-gray-400 border-white/10 bg-white/5';
+
+const recentMatches: MatchRecord[] = Array.isArray(apiData?.recentMatches) ? apiData.recentMatches : [];
+
+const headAvatarUrl = `https://mc-heads.net/avatar/${encodedUsername}/96`;
+const rawSkinUrl = `https://mc-heads.net/skin/${encodedUsername}`;
+const profileOgDesc = `${username} — ${overallTitle} (${totalPoints} P${hasElo ? ` • ${apiData!.elo} ELO` : ''}). MC PvP Platform oyuncu istatistikleri, TRTier dereceleri ve son karşılaşmalar.`;
+---
+
+<BaseLayout
+  title={`${username} — TRTier & Oyuncu Profili | MC PvP Platform`}
+  description={profileOgDesc}
+  ogType="profile"
+>
+  <Fragment slot="head">
+    <script is:inline src="https://cdn.jsdelivr.net/npm/skinview3d@3.0.1/bundles/skinview3d.bundle.js"></script>
+    <style is:global>
+      #skin_container canvas {
+        display: block;
+        margin: 0 auto;
+        outline: none;
+        filter: drop-shadow(0 12px 28px rgba(255, 78, 152, 0.3));
+        cursor: grab;
+      }
+      #skin_container canvas:active {
+        cursor: grabbing;
+      }
+    </style>
+  </Fragment>
+
+  <!-- Bildirim Toast -->
+  <div id="profile-toast" class="fixed top-24 right-6 z-50 hidden px-5 py-3.5 rounded-2xl text-xs font-mono border shadow-2xl backdrop-blur-xl"></div>
+
+  <main
+    id="profile-root"
+    data-username={username}
+    data-skin-url={rawSkinUrl}
+    class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-10 relative z-10"
+  >
+
+    <!-- 1. ÜST VİTRİN -->
+    <div style="background-color: #0c0717 !important;" class="rounded-3xl border border-white/[0.09] p-6 sm:p-10 mb-8 relative overflow-hidden shadow-2xl backdrop-blur-xl">
+      <div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#ff4e98] to-transparent"></div>
+
+      <div class="flex flex-col lg:flex-row items-center justify-between gap-8">
+        
+        <!-- Sol: Avatar + Nick + Rozetler + Sosyal Aksiyon Butonları -->
+        <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left flex-1">
+          
+          <div class="relative flex-shrink-0">
+            <img 
+              src={headAvatarUrl} 
+              alt={username} 
+              class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-white/10 bg-black/60 p-1 shadow-2xl"
+              onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/96'"
+            />
+            {isOnline && (
+              <span class="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-[#0c0717] rounded-full animate-pulse" title={currentServerLabel ? `Çevrim İçi (${currentServerLabel})` : 'Çevrim İçi'}></span>
+            )}
+          </div>
+
+          <div class="space-y-3 flex-1">
+            
+            <!-- Rozetler (Rol + Favori Kit Tier + Sıra + ELO + Favori Kit Rozeti) -->
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <span class="text-[11px] font-mono font-bold uppercase px-3 py-1 rounded-lg border text-[#ff4e98] border-[#ff4e98]/40 bg-[#ff4e98]/10">
+                {dbUser?.role || 'OYUNCU'}
+              </span>
+              <span class={`text-[11px] font-mono font-bold uppercase px-3 py-1 rounded-lg border flex items-center gap-1.5 ${mainTierStyle}`} title={mainTierKitLabel ? `${mainTierKitLabel} Tier Derecesi` : 'Ana Tier Derecesi'}>
+                <span class="material-symbols-outlined text-xs">workspace_premium</span>
+                <span>{mainTier !== 'Derecesiz' && mainTierKitLabel ? `${mainTier} (${mainTierKitLabel})` : mainTier}</span>
+              </span>
+              <span class="text-[11px] font-mono font-bold uppercase px-3 py-1 rounded-lg border border-white/10 bg-white/5 text-gray-300">
+                {globalRank}
+              </span>
+              {hasElo && (
+                <span class="text-[11px] font-mono font-bold uppercase px-3 py-1 rounded-lg border border-amber-500/35 bg-amber-500/10 text-amber-300">
+                  {apiData!.elo} ELO
+                </span>
+              )}
+              {isOnline && (
+                <span class="text-[11px] font-mono font-bold uppercase px-2.5 py-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span>{currentServerLabel ? `Aktif • ${currentServerLabel}` : 'Çevrim İçi'}</span>
+                </span>
+              )}
+              {dbUser?.favoriteKit && (
+                <KitBadge kit={dbUser.favoriteKit} size="md" showPrefix={true} />
+              )}
+            </div>
+
+            <!-- Kullanıcı Adı -->
+            <div>
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3">
+                <h1 id="profile-target-username" class="text-3xl sm:text-4xl font-black text-white tracking-tight">
+                  {username}
+                </h1>
+              </div>
+              
+              <div class="text-xs font-mono text-gray-400 mt-1 flex items-center justify-center sm:justify-start gap-2">
+                <span>TRTier Ünvanı:</span>
+                <strong class="text-amber-300 font-bold">{overallTitle}</strong>
+                {dbUser?.customTitle && (
+                  <>
+                    <span class="text-gray-600">•</span>
+                    <span id="public-custom-title" class="text-pink-400 font-bold">{dbUser.customTitle}</span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <!-- Meta Bilgiler -->
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs font-mono text-gray-400 pt-1">
+              <span>Bölge: <strong class="text-gray-200">{region}</strong></span>
+              <span class="text-gray-600">•</span>
+              <span>Toplam Puan: <strong class="text-white font-bold">{totalPoints} P</strong></span>
+              <span class="text-gray-600">•</span>
+              <span>
+                Oyun Süresi:{' '}
+                {hasPlaytime ? (
+                  <strong class="text-emerald-400 font-bold">{playtime} Saat</strong>
+                ) : (
+                  <strong class="text-gray-500 font-bold">Yakında</strong>
+                )}
+              </span>
+            </div>
+
+            <!-- ETKİLEŞİM BUTONLARI + SOSYAL LİNKLER -->
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-3">
+              <button 
+                id="btn-add-friend-public"
+                type="button"
+                class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#ff4e98] to-[#d9196a] hover:brightness-110 text-white text-xs font-mono font-bold flex items-center gap-1.5 shadow-lg shadow-[#ff4e98]/20 cursor-pointer transition-all active:scale-95">
+                <span id="add-friend-btn-icon" class="material-symbols-outlined text-sm">person_add</span>
+                <span id="add-friend-btn-text">Arkadaş Ekle</span>
+              </button>
+
+              <button 
+                id="btn-send-gg"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 text-purple-300 text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95">
+                <span>🔥 GG / Saygı</span>
+                <span id="gg-counter-badge" class="px-1.5 py-0.2 rounded bg-black/40 text-white text-[10px]">{initialGgCount}</span>
+              </button>
+
+              <button 
+                id="btn-copy-profile-url"
+                type="button"
+                class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-mono font-bold flex items-center gap-1 cursor-pointer transition-all">
+                <span class="material-symbols-outlined text-sm text-cyan-400">share</span>
+                <span id="copy-profile-text">Paylaş</span>
+              </button>
+
+              {ytUrl && (
+                <a 
+                  href={ytUrl} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-xl bg-[#FF0000]/15 hover:bg-[#FF0000]/25 border border-[#FF0000]/40 text-red-400 text-xs font-mono font-bold flex items-center gap-1.5 transition-all active:scale-95">
+                  <svg class="w-4 h-4 fill-[#FF0000] flex-shrink-0" viewBox="0 0 24 24">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                  </svg>
+                  <span>YouTube</span>
+                </a>
+              )}
+
+              {streamInfo?.platform === 'kick' && (
+                <a 
+                  href={streamInfo.url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-xl bg-[#53FC18]/15 hover:bg-[#53FC18]/25 border border-[#53FC18]/40 text-[#53FC18] text-xs font-mono font-bold flex items-center gap-1.5 transition-all active:scale-95">
+                  <svg class="w-3.5 h-3.5 fill-[#53FC18] flex-shrink-0" viewBox="0 0 24 24">
+                    <path d="M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8V0z"/>
+                  </svg>
+                  <span>Kick</span>
+                </a>
+              )}
+
+              {streamInfo?.platform === 'twitch' && (
+                <a 
+                  href={streamInfo.url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-xl bg-[#9146FF]/15 hover:bg-[#9146FF]/25 border border-[#9146FF]/40 text-[#bf94ff] text-xs font-mono font-bold flex items-center gap-1.5 transition-all active:scale-95">
+                  <svg class="w-3.5 h-3.5 fill-[#9146FF] flex-shrink-0" viewBox="0 0 24 24">
+                    <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/>
+                  </svg>
+                  <span>Twitch</span>
+                </a>
+              )}
+
+              {streamInfo?.platform === 'other' && (
+                <a 
+                  href={streamInfo.url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-mono font-bold flex items-center gap-1.5 transition-all active:scale-95">
+                  <span class="material-symbols-outlined text-sm">live_tv</span>
+                  <span>Canlı Yayın</span>
+                </a>
+              )}
+
+              {tiktokUrl && (
+                <a 
+                  href={tiktokUrl} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-cyan-400/35 text-white text-xs font-mono font-bold flex items-center gap-1.5 transition-all active:scale-95">
+                  <svg class="w-3.5 h-3.5 fill-current text-white flex-shrink-0" viewBox="0 0 24 24">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                  </svg>
+                  <span>TikTok</span>
+                </a>
+              )}
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Sağ: 3D Karakter Standı + Poz/Animasyon Kontrolleri -->
+        <div class="flex-shrink-0 flex flex-col items-center gap-2.5">
+          <div 
+            id="skin-card-wrapper"
+            class="relative w-52 h-72 rounded-2xl bg-gradient-to-b from-white/[0.04] to-black/60 border border-white/10 flex items-center justify-center overflow-hidden shadow-2xl group">
+            <div id="skin_container" class="w-full h-full flex items-center justify-center relative z-10"></div>
+          </div>
+
+          <div class="flex items-center gap-1 bg-black/60 border border-white/10 p-1 rounded-xl font-mono text-[10px]">
+            <button type="button" data-anim="idle" class="skin-anim-btn px-2.5 py-1 rounded-lg bg-[#ff4e98] text-white font-bold cursor-pointer">Dur</button>
+            <button type="button" data-anim="walk" class="skin-anim-btn px-2.5 py-1 rounded-lg text-gray-400 hover:text-white cursor-pointer">Yürü</button>
+            <button type="button" data-anim="run" class="skin-anim-btn px-2.5 py-1 rounded-lg text-gray-400 hover:text-white cursor-pointer">Koş</button>
+            <button type="button" data-anim="pause" class="skin-anim-btn px-2.5 py-1 rounded-lg text-gray-400 hover:text-white cursor-pointer">Sabit</button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- 2. SAVAŞ METRİKLERİ & WINRATE İSTATİSTİK ŞERİDİ -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8 font-mono">
+      <div style="background-color: #0c0717 !important;" class="p-5 rounded-3xl border border-white/[0.08] flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs text-gray-400">
+          <span>K/D Oranı</span>
+          <span class="material-symbols-outlined text-emerald-400 text-base">swords</span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-black text-white my-1">{kdRatio ?? '--'}</div>
+        <div class="text-[11px] text-gray-500">
+          {hasKdStats ? (
+            <>
+              <span class="text-emerald-400">{kills} Kill</span> / <span class="text-rose-400">{deaths} Ölüm</span>
+            </>
+          ) : (
+            <span>Oyun içi senkron bekleniyor</span>
+          )}
+        </div>
+      </div>
+
+      <div style="background-color: #0c0717 !important;" class="p-5 rounded-3xl border border-white/[0.08] flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs text-gray-400">
+          <span>Kazanma Oranı</span>
+          <span class="material-symbols-outlined text-[#ff4e98] text-base">monitoring</span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-black text-white my-1">{winRate !== null ? `%${winRate}` : '--'}</div>
+        {winRate !== null ? (
+          <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mt-1">
+            <div class="h-full bg-[#ff4e98] rounded-full" style={`width: ${winRate}%`}></div>
+          </div>
+        ) : (
+          <div class="text-[11px] text-gray-500">Yakında</div>
+        )}
+      </div>
+
+      <div style="background-color: #0c0717 !important;" class="p-5 rounded-3xl border border-white/[0.08] flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs text-gray-400">
+          <span>Zafer / Maç</span>
+          <span class="material-symbols-outlined text-amber-400 text-base">emoji_events</span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-black text-white my-1">{hasWinStats ? `${wins} W` : '--'}</div>
+        <div class="text-[11px] text-gray-500">
+          {hasWinStats ? `Toplam ${totalMatches} Karşılaşma` : 'Yakında'}
+        </div>
+      </div>
+
+      <div style="background-color: #0c0717 !important;" class="p-5 rounded-3xl border border-white/[0.08] flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs text-gray-400">
+          <span>En Yüksek Seri</span>
+          <span class="material-symbols-outlined text-purple-400 text-base">local_fire_department</span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-black text-purple-300 my-1">{hasStreak ? `${bestStreak}x` : '--'}</div>
+        <div class="text-[11px] text-gray-500">
+          {hasStreak ? 'Kesintisiz Killstreak' : 'Yakında'}
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. ÖZEL KİMLİK KARTLARI (Biyo, Discord, Favori Kit Rozeti) -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-8">
+      
+      <div style="background-color: #0c0717 !important;" class="md:col-span-6 rounded-3xl border border-white/[0.09] p-5 sm:p-6 shadow-xl flex flex-col justify-between relative overflow-hidden group">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-mono font-bold text-purple-400 mb-2">
+            <span class="material-symbols-outlined text-sm">format_quote</span>
+            <span>Hakkında & Biyografi</span>
+          </div>
+          <p id="public-bio-text" class="text-xs sm:text-sm text-gray-300 font-mono leading-relaxed italic">
+            {dbUser?.bio ? `"${dbUser.bio}"` : 'Bu savaşçı henüz bir biyografi eklemedi.'}
+          </p>
+        </div>
+        <div class="text-[10px] font-mono text-gray-500 mt-3 pt-2 border-t border-white/5 flex items-center justify-between">
+          <span>Oyuncu Kartı</span>
+          <span class="text-gray-600">ID: {username.toLowerCase()}</span>
+        </div>
+      </div>
+
+      <div style="background-color: #0c0717 !important;" class="md:col-span-3 rounded-3xl border border-[#5865F2]/25 bg-gradient-to-b from-[#5865F2]/10 to-transparent p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono font-bold text-gray-400 flex items-center gap-1.5">
+            <svg class="w-4 h-4 fill-[#5865F2]" viewBox="0 0 24 24"><path d="M20.317 4.37a19.79 19.79 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 00.031.056 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.291.074.074 0 01.078-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 01.079.01c.12.098.245.198.372.292a.077.077 0 01-.007.128c-.598.343-1.22.645-1.873.892a.076.076 0 00-.04.106c.36.7.772 1.363 1.225 1.994a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419z"/></svg>
+            <span>Discord</span>
+          </span>
+          {dbUser?.discordId && (
+            <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded">
+              Doğrulandı
+            </span>
+          )}
+        </div>
+
+        <div class="my-3">
+          <div class="text-base font-bold text-white font-mono truncate">
+            {dbUser?.discordId 
+              ? (dbUser.discordTag ? `@${dbUser.discordTag}` : 'Doğrulanmış Üye') 
+              : 'Bağlı Değil'}
+          </div>
+          <span class="text-[10px] font-mono text-gray-500 block mt-0.5">
+            {dbUser?.discordId ? 'Resmi Topluluk Üyesi' : 'Eşleşme Yapılmadı'}
+          </span>
+        </div>
+
+        <div class="text-[10px] font-mono text-gray-500">
+          {dbUser?.discordId ? 'Discord Doğrulamalı' : 'Discord Girişi Yok'}
+        </div>
+      </div>
+
+      <!-- Dinamik Favori Kit Rozet Kartı -->
+      <div style="background-color: #0c0717 !important;" class="md:col-span-3 rounded-3xl border border-[#ff4e98]/25 bg-gradient-to-b from-[#ff4e98]/10 to-transparent p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono font-bold text-gray-400 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[#ff4e98] text-sm">swords</span>
+            <span>Favori Kit</span>
+          </span>
+          {favKitTier ? (
+            <span class={`text-[10px] font-mono px-2 py-0.5 rounded border uppercase font-black ${getTierBadgeStyle(favKitTier)}`}>
+              {favKitTier}
+            </span>
+          ) : (
+            <span class="text-[10px] font-mono text-[#ff4e98] bg-[#ff4e98]/10 border border-[#ff4e98]/30 px-1.5 py-0.5 rounded uppercase font-bold">
+              Kit Rozeti
+            </span>
+          )}
+        </div>
+
+        <div class="my-3 space-y-2">
+          <div id="public-fav-kit">
+            <KitBadge kit={dbUser?.favoriteKit} size="lg" />
+          </div>
+          <span class="text-[10px] font-mono text-gray-400 block leading-snug">
+            {favoriteKitMeta.description}
+          </span>
+        </div>
+
+        <div class="text-[10px] font-mono text-gray-500">
+          {dbUser?.favoriteKit ? 'Birincil Uzmanlık Alanı' : 'Profil ayarından seçilebilir'}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 4. CANLI TRTIER KIT DERECE TABLOSU -->
+    <div style="background-color: #0c0717 !important;" class="rounded-3xl border border-white/[0.09] p-6 sm:p-8 mb-8">
+      
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/5 mb-6">
+        <div>
+          <h2 class="text-lg font-black text-white flex items-center gap-2">
+            <span class="material-symbols-outlined text-amber-400 text-xl">military_tech</span>
+            Kayıtlı Kit Dereceleri & Zirve (Peak) Kayıtları
+          </h2>
+          <p class="text-xs text-gray-400 mt-0.5">TRTier veritabanından çekilen onaylanmış aktif ve emekli tier kayıtları.</p>
+        </div>
+        <a 
+          href="https://trtier.com" 
+          target="_blank" 
+          rel="noopener noreferrer" 
+          class="text-xs font-mono text-[#ff4e98] hover:underline flex items-center gap-1 self-start sm:self-auto font-bold">
+          <span>trtier.com'da Doğrula</span>
+          <span class="material-symbols-outlined text-xs">north_east</span>
+        </a>
+      </div>
+
+      {activeKits.length > 0 ? (
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          {activeKits.map((kit) => (
+            <div class="p-4 rounded-2xl border transition-all flex flex-col justify-between bg-black/50 border-white/10 hover:border-[#ff4e98]/40">
+              <div class="flex items-center justify-between mb-3 gap-2">
+                <KitBadge kit={kit.rawKey} size="sm" compact={true} />
+                <span class={`text-[10px] font-mono px-2 py-0.5 rounded border font-black ${kit.color}`}>
+                  {kit.tier}
+                </span>
+              </div>
+
+              <div class="space-y-1">
+                <div class="text-[10px] text-gray-400 font-mono flex items-center justify-between">
+                  <span>Zirve (Peak):</span>
+                  <strong class="text-amber-300">{kit.peakTier}</strong>
+                </div>
+                <div class="text-xs font-black font-mono flex items-center justify-between pt-1 border-t border-white/5">
+                  <span class={kit.isRetired ? 'text-amber-400 text-[10px] uppercase font-bold' : 'text-emerald-400 text-[10px] uppercase font-bold'}>
+                    {kit.status}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div class="text-center py-10 font-mono text-gray-500 text-xs">
+          Bu oyuncuya ait kayıtlı kit derecesi bulunamadı.
+        </div>
+      )}
+
+    </div>
+
+    <!-- 5. GERÇEK ARKADAŞ VİTRİNİ -->
+    <div style="background-color: #0c0717 !important;" class="rounded-3xl border border-white/[0.09] p-6 mb-8 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/5 pb-3">
+        <h3 class="text-base font-black text-white flex items-center gap-2">
+          <span class="material-symbols-outlined text-pink-400">group</span>
+          Arkadaşlar (<span id="public-friends-count">0</span>)
+        </h3>
+        <span class="text-[10px] font-mono text-gray-400">Onaylı Arkadaş Listesi</span>
+      </div>
+
+      <div id="public-friends-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
+        <div class="col-span-full text-gray-500 text-[11px] py-4 text-center">Arkadaş listesi yükleniyor...</div>
+      </div>
+    </div>
+
+    <!-- 6. SON KARŞILAŞMALAR & ZİYARETÇİ DEFTERİ -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+      
+      <!-- Sol: Son Karşılaşmalar -->
+      <div style="background-color: #0c0717 !important;" class="lg:col-span-6 rounded-3xl border border-white/[0.09] p-6 space-y-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-3 border-b border-white/5">
+          <h2 class="text-base font-black text-white flex items-center gap-2">
+            <span class="material-symbols-outlined text-[#ff4e98]">history</span>
+            Son Karşılaşmalar
+          </h2>
+          <span class="text-[10px] font-mono text-gray-400">Duel & UHC Kayıtları</span>
+        </div>
+
+        {recentMatches.length > 0 ? (
+          <div class="space-y-3 font-mono text-xs flex-1">
+            {recentMatches.map((m) => (
+              <div class="p-3.5 rounded-2xl bg-black/40 border border-white/5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class={`px-2 py-0.5 rounded border text-[9px] font-bold uppercase ${getMatchResultBadge(m.result)}`}>
+                      {m.result}
+                    </span>
+                    {m.server && (
+                      <span class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[9px] text-gray-400 uppercase">
+                        {m.server}
+                      </span>
+                    )}
+                  </div>
+                  <strong class="text-white block mt-1">{m.mode} vs {m.opponent}</strong>
+                </div>
+                <div class="text-right text-[11px]">
+                  <span class="text-white font-bold block">
+                    {m.score}{m.eloChange ? ` (${m.eloChange})` : ''}
+                  </span>
+                  <span class="text-gray-500">{m.time}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 rounded-2xl bg-black/30 border border-white/5 font-mono">
+            <div class="w-11 h-11 rounded-2xl bg-[#ff4e98]/10 border border-[#ff4e98]/30 text-[#ff4e98] flex items-center justify-center mb-3">
+              <span class="material-symbols-outlined text-2xl">swords</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold uppercase mb-2">
+              Bekleniyor
+            </span>
+            <p class="text-xs text-gray-300 font-bold">Henüz Kayıtlı Karşılaşma Yok</p>
+            <p class="text-[11px] text-gray-500 mt-1 max-w-xs">
+              Duel ve UHC sunucularından ilk maç verileri geldiğinde son karşılaşmalar burada canlı listelenecek.
+            </p>
+          </div>
+        )}
+      </div>
+
+      <!-- Sağ: Profil Duvarı / Ziyaretçi Defteri -->
+      <div style="background-color: #0c0717 !important;" class="lg:col-span-6 rounded-3xl border border-white/[0.09] p-6 flex flex-col justify-between space-y-4">
+        <div>
+          <div class="flex items-center justify-between pb-3 border-b border-white/5 mb-4">
+            <h2 class="text-base font-black text-white flex items-center gap-2">
+              <span class="material-symbols-outlined text-cyan-400">forum</span>
+              Oyuncu Duvarı & Yorumlar
+            </h2>
+            <span class="text-[10px] font-mono text-gray-400">Kişi Başı 1 Yorum</span>
+          </div>
+
+          <div id="profile-wall-messages" class="space-y-2.5 max-h-[220px] overflow-y-auto pr-1 font-mono text-xs">
+            <div class="text-gray-500 text-[11px] py-4 text-center">Yorumlar yükleniyor...</div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-white/5 space-y-2">
+          <div id="wall-edit-banner" class="hidden flex items-center justify-between px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] font-mono text-amber-300">
+            <span>Yorumunu düzenliyorsun...</span>
+            <button id="wall-cancel-edit-btn" type="button" class="text-rose-400 hover:underline font-bold cursor-pointer">İptal</button>
+          </div>
+
+          <form id="profile-wall-form" class="flex gap-2 font-mono text-xs">
+            <input id="wall-edit-id" type="hidden" value="" />
+            <input 
+              id="wall-comment-input" 
+              type="text" 
+              required 
+              maxlength="120"
+              placeholder={`${username} duvarına bir mesaj bırak (Örn: GG güzel maçtı!)...`} 
+              class="flex-1 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+            />
+            <button id="wall-submit-btn" type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold cursor-pointer whitespace-nowrap">
+              Yaz
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 7. TEMEL İSTATİSTİK ÖZETİ -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+      
+      <div style="background-color: #0c0717 !important;" class="p-5 sm:p-6 rounded-2xl border border-white/[0.08] hover:border-amber-500/40 transition-all">
+        <span class="material-symbols-outlined text-amber-400 text-2xl mb-2">emoji_events</span>
+        <div class="text-[11px] font-mono uppercase tracking-wider text-gray-400 font-bold">Genel Sıra</div>
+        <div class="text-2xl sm:text-3xl font-black text-white mt-1">{globalRank}</div>
+        <span class="text-[10px] font-mono text-amber-400/80 mt-1 block">TRTier Sıralaması</span>
+      </div>
+
+      <div style="background-color: #0c0717 !important;" class="p-5 sm:p-6 rounded-2xl border border-white/[0.08] hover:border-[#ff4e98]/40 transition-all">
+        <span class="material-symbols-outlined text-[#ff4e98] text-2xl mb-2">military_tech</span>
+        <div class="text-[11px] font-mono uppercase tracking-wider text-gray-400 font-bold">Toplam Puan</div>
+        <div class="text-2xl sm:text-3xl font-black text-[#ff4e98] mt-1">{totalPoints} P</div>
+        <span class="text-[10px] font-mono text-gray-500 mt-1 block">Tüm Modların Toplamı</span>
+      </div>
+
+      <div style="background-color: #0c0717 !important;" class="p-5 sm:p-6 rounded-2xl border border-white/[0.08] hover:border-purple-500/40 transition-all">
+        <span class="material-symbols-outlined text-purple-400 text-2xl mb-2">verified</span>
+        <div class="text-[11px] font-mono uppercase tracking-wider text-gray-400 font-bold">Aktif Dereceli Kitler</div>
+        <div class="text-2xl sm:text-3xl font-black text-white mt-1">{activeKits.length} Mod</div>
+        <span class="text-[10px] font-mono text-purple-400 mt-1 block">{overallTitle}</span>
+      </div>
+
+    </div>
+
+  </main>
+
+  <script>
+    import { apiFetch, escapeHtml, getStoredUser } from '../../lib/api';
+
+    const rootEl = document.getElementById('profile-root');
+    const username = rootEl?.getAttribute('data-username') || 'Oyuncu';
+    const rawSkinUrl = rootEl?.getAttribute('data-skin-url') || 'https://mc-heads.net/skin/MHF_Steve';
+    const toast = document.getElementById('profile-toast');
+
+    const showToast = (msg: string, isError = false) => {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.className = isError
+        ? 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-rose-500/40 bg-rose-500/10 text-rose-300 shadow-2xl backdrop-blur-xl'
+        : 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 shadow-2xl backdrop-blur-xl';
+      setTimeout(() => { toast.className = 'hidden'; }, 3500);
+    };
+
+    const me = getStoredUser()?.username || null;
+    const isOwnProfile = Boolean(
+      me && me.trim().toLowerCase() === username.trim().toLowerCase()
+    );
+
+    const addFriendBtn = document.getElementById('btn-add-friend-public') as HTMLButtonElement | null;
+    const addFriendText = document.getElementById('add-friend-btn-text');
+    const addFriendIcon = document.getElementById('add-friend-btn-icon');
+    const friendsGrid = document.getElementById('public-friends-grid');
+    const friendsCountEl = document.getElementById('public-friends-count');
+
+    let friendStatus: 'none' | 'pending' | 'friends' = 'none';
+
+    if (isOwnProfile && addFriendBtn) {
+      addFriendBtn.classList.remove('flex');
+      addFriendBtn.classList.add('hidden');
+      addFriendBtn.style.display = 'none';
+    }
+
+    const updateFriendButtonUI = (status: 'none' | 'pending' | 'friends') => {
+      if (isOwnProfile) return;
+      friendStatus = status;
+      if (!addFriendBtn || !addFriendText || !addFriendIcon) return;
+
+      if (status === 'friends') {
+        addFriendBtn.className = 'px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-rose-500/20 border border-emerald-500/40 hover:border-rose-500/40 text-emerald-300 hover:text-rose-300 text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95';
+        addFriendIcon.textContent = 'how_to_reg';
+        addFriendText.textContent = 'Arkadaşsınız';
+      } else if (status === 'pending') {
+        addFriendBtn.className = 'px-4 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-mono font-bold flex items-center gap-1.5 cursor-default transition-all';
+        addFriendIcon.textContent = 'schedule';
+        addFriendText.textContent = 'İstek Gönderildi';
+      } else {
+        addFriendBtn.className = 'px-4 py-2 rounded-xl bg-gradient-to-r from-[#ff4e98] to-[#d9196a] hover:brightness-110 text-white text-xs font-mono font-bold flex items-center gap-1.5 shadow-lg shadow-[#ff4e98]/20 cursor-pointer transition-all active:scale-95';
+        addFriendIcon.textContent = 'person_add';
+        addFriendText.textContent = 'Arkadaş Ekle';
+      }
+    };
+
+    const loadPublicFriends = async () => {
+      try {
+        const res = await apiFetch(`/api/friends/${encodeURIComponent(username)}`, {}, { redirectOn401: false });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const list: string[] = Array.isArray(data.friends) ? data.friends : [];
+        const incoming: string[] = Array.isArray(data.incoming) ? data.incoming : [];
+
+        if (friendsCountEl) friendsCountEl.textContent = String(list.length);
+
+        if (me && !isOwnProfile) {
+          const meLower = me.trim().toLowerCase();
+          const isFriend = list.some((f) => String(f).trim().toLowerCase() === meLower);
+          const isPending = incoming.some((req) => String(req).trim().toLowerCase() === meLower);
+
+          if (isFriend) updateFriendButtonUI('friends');
+          else if (isPending) updateFriendButtonUI('pending');
+          else updateFriendButtonUI('none');
+        }
+
+        if (!friendsGrid) return;
+        if (list.length === 0) {
+          friendsGrid.innerHTML = `<div class="col-span-full text-gray-500 text-[11px] py-4 text-center">Bu oyuncunun henüz ekli arkadaşı yok.</div>`;
+          return;
+        }
+
+        friendsGrid.innerHTML = list.map((fName) => {
+          const safeName = escapeHtml(fName);
+          const encName = encodeURIComponent(fName);
+          return `
+            <a href="/profile/${encName}" class="p-3 rounded-2xl bg-black/40 border border-white/5 hover:border-[#ff4e98]/40 transition-all flex items-center justify-between group">
+              <div class="flex items-center gap-3 min-w-0">
+                <img src="https://mc-heads.net/avatar/${encName}/36" class="w-9 h-9 rounded-xl border border-white/10" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/36'" />
+                <strong class="text-white group-hover:text-[#ff4e98] transition-colors truncate">${safeName}</strong>
+              </div>
+              <span class="material-symbols-outlined text-xs text-gray-500 group-hover:text-white">arrow_forward</span>
+            </a>
+          `;
+        }).join('');
+      } catch {
+        if (friendsGrid) {
+          friendsGrid.innerHTML = `<div class="col-span-full text-gray-500 text-[11px] py-4 text-center">Arkadaş listesi yüklenemedi.</div>`;
+        }
+      }
+    };
+
+    loadPublicFriends();
+
+    addFriendBtn?.addEventListener('click', async () => {
+      if (isOwnProfile) return;
+      if (!me) {
+        showToast('Arkadaş eklemek için önce giriş yapmalısın!', true);
+        return;
+      }
+
+      if (friendStatus === 'pending') {
+        showToast(`${username} oyuncusuna zaten arkadaşlık isteği gönderdin.`);
+        return;
+      }
+
+      addFriendBtn.disabled = true;
+
+      try {
+        if (friendStatus === 'friends') {
+          if (!confirm(`${username} oyuncusunu arkadaşlıktan çıkarmak istediğine emin misin?`)) return;
+          const res = await apiFetch(`/api/friends/${encodeURIComponent(me)}/${encodeURIComponent(username)}`, {
+            method: 'DELETE'
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            updateFriendButtonUI('none');
+            loadPublicFriends();
+            showToast(data.message || `${username} arkadaşlıktan çıkarıldı.`);
+          } else {
+            showToast(data.message || 'Arkadaşlıktan çıkarılamadı.', true);
+          }
+          return;
+        }
+
+        const res = await apiFetch('/api/friends/request', {
+          method: 'POST',
+          body: JSON.stringify({ from: me, to: username })
+        }, { json: true });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          updateFriendButtonUI('pending');
+          showToast(data.message || `${username} oyuncusuna arkadaşlık isteği gönderildi!`);
+        } else {
+          showToast(data.message || 'İstek gönderilemedi.', true);
+        }
+      } catch {
+        showToast('API bağlantı hatası!', true);
+      } finally {
+        addFriendBtn.disabled = false;
+      }
+    });
+
+    const ggBtn = document.getElementById('btn-send-gg');
+    const ggBadge = document.getElementById('gg-counter-badge');
+    ggBtn?.addEventListener('click', async () => {
+      if (!me) {
+        showToast('GG göndermek için önce giriş yapmalısın!', true);
+        return;
+      }
+      if (!ggBadge) return;
+
+      try {
+        const res = await apiFetch(`/api/user/profile/${encodeURIComponent(username)}/gg`, {
+          method: 'POST',
+          body: JSON.stringify({ sender: me })
+        }, { json: true });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          ggBadge.textContent = String(data.ggCount);
+          showToast(`${username} profiline +1 GG gönderdin!`);
+        } else {
+          showToast(data.message || 'GG gönderilemedi.', true);
+        }
+      } catch {
+        showToast('API bağlantı hatası!', true);
+      }
+    });
+
+    const wallBox = document.getElementById('profile-wall-messages');
+    const wallForm = document.getElementById('profile-wall-form');
+    const wallInput = document.getElementById('wall-comment-input') as HTMLInputElement | null;
+    const wallSubmitBtn = document.getElementById('wall-submit-btn') as HTMLButtonElement | null;
+    const wallEditIdInput = document.getElementById('wall-edit-id') as HTMLInputElement | null;
+    const wallEditBanner = document.getElementById('wall-edit-banner');
+    const wallCancelEditBtn = document.getElementById('wall-cancel-edit-btn');
+
+    let cachedWallPosts: any[] = [];
+
+    const cancelWallEdit = () => {
+      if (wallEditIdInput) wallEditIdInput.value = '';
+      if (wallInput) wallInput.value = '';
+      if (wallSubmitBtn) wallSubmitBtn.textContent = 'Yaz';
+      wallEditBanner?.classList.add('hidden');
+    };
+
+    wallCancelEditBtn?.addEventListener('click', cancelWallEdit);
+
+    const loadWallPosts = async () => {
+      if (!wallBox) return;
+      try {
+        const res = await apiFetch(`/api/user/wall/${encodeURIComponent(username)}`, {}, { redirectOn401: false });
+        if (!res.ok) throw new Error();
+        const posts = await res.json();
+        cachedWallPosts = Array.isArray(posts) ? posts : [];
+
+        if (cachedWallPosts.length === 0) {
+          wallBox.innerHTML = `<div class="text-gray-500 text-[11px] py-6 text-center">Henüz duvar yorumu yok. İlk mesajı sen bırak!</div>`;
+          return;
+        }
+
+        wallBox.innerHTML = cachedWallPosts.map((p) => {
+          const safeAuthor = escapeHtml(p.author);
+          const safeText = escapeHtml(p.text);
+          const safeTime = escapeHtml(p.time);
+          const encAuthor = encodeURIComponent(p.author || 'Oyuncu');
+          const isMine = me && p.author && me.toLowerCase() === String(p.author).toLowerCase();
+
+          const actionBtn = isMine
+            ? `<button type="button" data-edit-wall="${p.id}" class="btn-edit-wall text-[10px] text-amber-300 hover:underline flex items-center gap-0.5 cursor-pointer" title="Yorumu Düzenle"><span class="material-symbols-outlined text-[13px]">edit</span>Düzenle</button>`
+            : (me
+              ? `<button type="button" data-report-wall="${p.id}" class="btn-report-wall text-[10px] text-gray-500 hover:text-rose-400 flex items-center gap-0.5 cursor-pointer" title="Uygunsuz Yorumu Bildir"><span class="material-symbols-outlined text-[13px]">flag</span>Bildir</button>`
+              : '');
+
+          return `
+            <div class="p-3 rounded-2xl bg-black/40 border border-white/5 flex items-start gap-2.5">
+              <img src="https://mc-heads.net/avatar/${encAuthor}/28" class="w-7 h-7 rounded-lg border border-white/10 mt-0.5" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/28'" />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <a href="/profile/${encAuthor}" class="text-white font-bold hover:text-[#ff4e98] truncate">${safeAuthor}</a>
+                  <div class="flex items-center gap-2.5 flex-shrink-0">
+                    ${actionBtn}
+                    <span class="text-[10px] text-gray-500">${safeTime}</span>
+                  </div>
+                </div>
+                <p class="text-gray-300 text-[11px] mt-0.5 break-words">${safeText}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.btn-edit-wall').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.getAttribute('data-edit-wall'));
+            const found = cachedWallPosts.find((x) => x.id === id);
+            if (!found || !wallInput || !wallEditIdInput) return;
+            wallEditIdInput.value = String(found.id);
+            wallInput.value = found.text;
+            if (wallSubmitBtn) wallSubmitBtn.textContent = 'Güncelle';
+            wallEditBanner?.classList.remove('hidden');
+            wallInput.focus();
+          });
+        });
+
+        document.querySelectorAll('.btn-report-wall').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = Number(btn.getAttribute('data-report-wall'));
+            const reason = prompt('Bu yorumu neden şikayet ediyorsun? (Örn: Küfür, hakaret, reklam)');
+            if (reason === null) return;
+            const cleanReason = reason.trim() || 'Uygunsuz içerik';
+
+            try {
+              const r = await apiFetch(`/api/user/wall/${id}/report`, {
+                method: 'POST',
+                body: JSON.stringify({ reporter: me, reason: cleanReason })
+              }, { json: true });
+              const data = await r.json().catch(() => ({}));
+              if (r.ok && data.success) {
+                showToast(data.message || 'Şikayet yetkililere iletildi!');
+              } else {
+                showToast(data.message || 'Şikayet gönderilemedi.', true);
+              }
+            } catch {
+              showToast('API bağlantı hatası!', true);
+            }
+          });
+        });
+      } catch {
+        wallBox.innerHTML = `<div class="text-gray-500 text-[11px] py-6 text-center">Yorumlar şu an yüklenemedi.</div>`;
+      }
+    };
+
+    loadWallPosts();
+
+    wallForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!wallInput || !wallInput.value.trim()) return;
+
+      if (!me) {
+        showToast('Duvara yorum bırakmak için önce giriş yapmalısın!', true);
+        return;
+      }
+
+      if (wallSubmitBtn) wallSubmitBtn.disabled = true;
+      const editId = wallEditIdInput?.value.trim();
+
+      try {
+        if (editId) {
+          const res = await apiFetch(`/api/user/wall/${encodeURIComponent(editId)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ authorUsername: me, text: wallInput.value.trim() })
+          }, { json: true });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.success) {
+            cancelWallEdit();
+            await loadWallPosts();
+            showToast('Yorumun başarıyla güncellendi!');
+          } else {
+            showToast(data.message || 'Yorum güncellenemedi.', true);
+          }
+        } else {
+          const res = await apiFetch(`/api/user/wall/${encodeURIComponent(username)}`, {
+            method: 'POST',
+            body: JSON.stringify({ authorUsername: me, text: wallInput.value.trim() })
+          }, { json: true });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            wallInput.value = '';
+            await loadWallPosts();
+            showToast('Yorumunuz oyuncu duvarına kaydedildi!');
+          } else {
+            showToast(data.message || 'Yorum gönderilemedi.', true);
+          }
+        }
+      } catch {
+        showToast('API bağlantı hatası!', true);
+      } finally {
+        if (wallSubmitBtn) wallSubmitBtn.disabled = false;
+      }
+    });
+
+    const copyBtn = document.getElementById('btn-copy-profile-url');
+    const copyText = document.getElementById('copy-profile-text');
+    copyBtn?.addEventListener('click', () => {
+      navigator.clipboard.writeText(window.location.href);
+      if (copyText) copyText.textContent = 'Kopyalandı!';
+      setTimeout(() => { if (copyText) copyText.textContent = 'Paylaş'; }, 2000);
+    });
+
+    // 3D SkinViewer Kurulumu
+    const skinview3d = (window as any).skinview3d;
+    const container = document.getElementById('skin_container');
+    const cardWrapper = document.getElementById('skin-card-wrapper');
+
+    if (skinview3d && container && cardWrapper) {
+      const skinViewer = new skinview3d.SkinViewer({
+        canvas: document.createElement('canvas'),
+        width: 190,
+        height: 270,
+        skin: rawSkinUrl
+      });
+
+      container.appendChild(skinViewer.canvas);
+      skinViewer.camera.position.set(0, 0, 58);
+      skinViewer.fov = 70;
+
+      skinViewer.animation = new skinview3d.IdleAnimation();
+      skinViewer.animation.speed = 0.8;
+
+      const animBtns = document.querySelectorAll('.skin-anim-btn');
+      animBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-anim');
+          animBtns.forEach((b) => {
+            b.classList.remove('bg-[#ff4e98]', 'text-white');
+            b.classList.add('text-gray-400');
+          });
+          btn.classList.add('bg-[#ff4e98]', 'text-white');
+          btn.classList.remove('text-gray-400');
+
+          if (mode === 'idle') {
+            skinViewer.animation = new skinview3d.IdleAnimation();
+            skinViewer.animation.speed = 0.8;
+          } else if (mode === 'walk') {
+            skinViewer.animation = new skinview3d.WalkingAnimation();
+            skinViewer.animation.speed = 1.0;
+          } else if (mode === 'run') {
+            skinViewer.animation = new skinview3d.RunningAnimation();
+            skinViewer.animation.speed = 1.2;
+          } else if (mode === 'pause') {
+            skinViewer.animation = null;
+          }
+        });
+      });
+
+      let targetHeadY = 0;
+      let targetHeadX = 0;
+      let targetBodyY = 0;
+
+      window.addEventListener('mousemove', (e) => {
+        const rect = cardWrapper.getBoundingClientRect();
+        const headCenterX = rect.left + rect.width / 2;
+        const headCenterY = rect.top + rect.height * 0.28;
+
+        const nx = Math.max(-1, Math.min(1, (e.clientX - headCenterX) / 450));
+        const ny = Math.max(-1, Math.min(1, (e.clientY - headCenterY) / 350));
+
+        targetHeadY = nx * 0.75;
+        targetHeadX = ny * 0.45;
+        targetBodyY = nx * 0.35;
+      });
+
+      document.addEventListener('mouseleave', () => {
+        targetHeadY = 0;
+        targetHeadX = 0;
+        targetBodyY = 0;
+      });
+
+      const updateLookAt = () => {
+        if (skinViewer.playerObject) {
+          const head = skinViewer.playerObject.skin.head;
+          head.rotation.y += (targetHeadY - head.rotation.y) * 0.12;
+          head.rotation.x += (targetHeadX - head.rotation.x) * 0.12;
+          skinViewer.playerObject.rotation.y += (targetBodyY - skinViewer.playerObject.rotation.y) * 0.08;
+        }
+        requestAnimationFrame(updateLookAt);
+      };
+      updateLookAt();
+    }
+  </script>
+</BaseLayout>
