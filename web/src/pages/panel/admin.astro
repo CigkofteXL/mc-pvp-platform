@@ -1,0 +1,1909 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const prerender = false;
+---
+
+<BaseLayout
+  title="Üst Yönetim Paneli (Admin) — MC PvP Platform"
+  selectionClass="selection:bg-amber-500 selection:text-black"
+  ambientPreset="amber"
+>
+  <Fragment slot="head">
+    <style is:global>
+      .admin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+      .admin-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); border-radius: 8px; }
+      .admin-scroll::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.3); border-radius: 8px; }
+    </style>
+  </Fragment>
+
+  <!-- Sağ Üst Bildirim Toast -->
+  <div id="admin-toast" class="fixed top-24 right-6 z-50 hidden px-5 py-3.5 rounded-2xl text-xs font-mono border shadow-2xl backdrop-blur-xl transition-all"></div>
+
+  <!-- YÜKLENİYOR -->
+  <div id="panel-loading" class="flex-1 flex flex-col items-center justify-center p-10 z-10">
+    <div class="w-10 h-10 border-2 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
+    <p class="font-mono text-xs text-gray-400 mt-4">Üst Yönetim yetkisi doğrulanıyor...</p>
+  </div>
+
+  <!-- YETKİSİZ ERİŞİM -->
+  <div id="panel-unauthorized" class="hidden flex-1 flex flex-col items-center justify-center p-10 z-10 text-center">
+    <div class="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4 shadow-xl">
+      <span class="material-symbols-outlined text-3xl">gpp_bad</span>
+    </div>
+    <h2 class="text-2xl font-black text-white">Yüksek Güvenlikli Alan</h2>
+    <p class="text-xs font-mono text-gray-400 max-w-sm mt-2">
+      Bu panele yalnızca <strong>Kurucu, Koordinatör ve Yönetici</strong> kadrosu erişebilir.
+    </p>
+    <a href="/" class="mt-6 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-mono font-bold transition-all">Ana Sayfaya Dön</a>
+  </div>
+
+  <!-- ANA PANEL -->
+  <main id="panel-content" class="hidden flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 relative z-10">
+
+    <!-- Departmanlar Arası Hızlı Geçiş Barı -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6 p-3 rounded-2xl bg-[#0c0717] border border-white/[0.08]">
+      <div class="flex items-center gap-2 text-xs font-mono text-gray-400 px-2">
+        <span class="material-symbols-outlined text-amber-400 text-base">hub</span>
+        <span>Departman Köprüsü (Tam Yetki):</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/panel/admin" class="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-mono font-bold flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm">shield_person</span> Admin Panel
+        </a>
+        <a href="/panel/growth" class="px-3.5 py-1.5 rounded-xl bg-[#ff4e98]/15 hover:bg-[#ff4e98]/25 border border-[#ff4e98]/35 text-[#ff4e98] text-xs font-mono font-bold flex items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-sm">campaign</span> Web Ban / Creator / Yayın
+        </a>
+        <a href="/panel/staff" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-mono font-bold flex items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-sm text-emerald-400">gavel</span> Mod / Staff Panel
+        </a>
+        <a href="/panel/support" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-mono font-bold flex items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-sm text-cyan-400">support_agent</span> Support Panel
+        </a>
+        <a href="/panel/media" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-mono font-bold flex items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-sm text-red-400">smart_display</span> Media Studio
+        </a>
+      </div>
+    </div>
+
+    <!-- Üst Başlık -->
+    <div class="rounded-3xl bg-[#0c0717] border border-amber-500/20 p-6 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xl">
+      <div class="flex items-center gap-4">
+        <img id="staff-avatar" src="https://mc-heads.net/avatar/MHF_Steve/48" alt="Avatar" class="w-14 h-14 rounded-2xl border border-amber-500/30 bg-black/50" />
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 id="staff-username" class="text-2xl font-black text-white">Yönetici</h1>
+            <span id="staff-role-badge" class="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border">ROL</span>
+          </div>
+          <span class="text-xs font-mono text-gray-400 block mt-1">Executive Command Center • Merkezi Yönetim & Köprü Motoru</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="text-right hidden sm:block">
+          <span class="text-[10px] font-mono text-gray-500 block uppercase">Emir Kuyruğu (Bridge)</span>
+          <span id="header-queue-status" class="text-xs font-mono text-emerald-400 font-bold">Senkronize (Bekleyen: 0)</span>
+        </div>
+        <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+
+      <!-- SOL MENÜ -->
+      <aside class="lg:col-span-1 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-3 shadow-xl space-y-1">
+        <button data-tab="tab-exec-overview" class="panel-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-white bg-white/10 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-amber-400">monitoring</span>
+          <span>1. Merkezi Denetim & Log</span>
+        </button>
+
+        <button data-tab="tab-staff-roles" class="panel-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-purple-400">badge</span>
+          <span>2. Kadro & LuckPerms</span>
+        </button>
+
+        <button data-tab="tab-player-crm" class="panel-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-indigo-400">manage_search</span>
+          <span>3. Oyuncu Sicil & CRM</span>
+        </button>
+
+        <button data-tab="tab-tournaments-admin" class="panel-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-[#ff4e98]">emoji_events</span>
+          <span>4. Turnuva & Maç Arşivi</span>
+        </button>
+
+        <button data-tab="tab-bridge-queue" class="panel-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-cyan-400">sync_alt</span>
+          <span>5. Sunucu Emir Kuyruğu</span>
+        </button>
+
+        <button data-tab="tab-announcements" class="panel-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-pink-400">campaign</span>
+          <span>6. Haber & Duyurular</span>
+        </button>
+
+        <button data-tab="tab-promo-codes" class="panel-nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-sm text-yellow-400">confirmation_number</span>
+            <span>7. Toplu E-Pin & Kupon</span>
+          </div>
+          <span class="promo-lock-icon material-symbols-outlined text-xs text-amber-400">lock</span>
+        </button>
+
+        <!-- KURUCU ÖZEL ALANI -->
+        <div class="pt-2 mt-2 border-t border-white/5">
+          <span class="px-3 text-[9px] font-mono uppercase tracking-widest text-amber-400/70 block mb-1">Kurucu Özel Alanı</span>
+
+          <button id="btn-founder-treasury" data-tab="tab-treasury" class="panel-nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-sm text-emerald-400">account_balance</span>
+              <span>8. Kasa & DB Yedek</span>
+            </div>
+            <span class="founder-lock-icon material-symbols-outlined text-xs text-amber-400">lock</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- SAĞ İÇERİK ALANI -->
+      <section class="lg:col-span-3 space-y-6">
+
+        <!-- SEKME 1: MERKEZİ VERİTABANI DENETİM KAYDI & HIZLI KOMUTLAR -->
+        <div id="tab-exec-overview" class="tab-pane space-y-6">
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono">
+            <div class="p-4 rounded-2xl bg-[#0c0717] border border-white/[0.08]">
+              <span class="text-[10px] text-gray-400 uppercase block">Yetkili Kadrosu</span>
+              <span id="stat-staff-count" class="text-2xl font-black text-amber-400 mt-1 block">—</span>
+              <span class="text-[10px] text-gray-500">Veritabanı Canlı</span>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#0c0717] border border-white/[0.08]">
+              <span class="text-[10px] text-gray-400 uppercase block">Bekleyen Komut</span>
+              <span id="stat-pending-cmds" class="text-2xl font-black text-cyan-400 mt-1 block">0 Adet</span>
+              <span class="text-[10px] text-emerald-400">Köprü Kuyruğu</span>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#0c0717] border border-white/[0.08]">
+              <span class="text-[10px] text-gray-400 uppercase block">Yayınlı Duyuru</span>
+              <span id="stat-news-count" class="text-2xl font-black text-pink-400 mt-1 block">—</span>
+              <span class="text-[10px] text-gray-500">/news Akışı</span>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#0c0717] border border-white/[0.08]">
+              <span class="text-[10px] text-gray-400 uppercase block">Kayıtlı Maç Logu</span>
+              <span id="stat-mlogs-count" class="text-2xl font-black text-purple-400 mt-1 block">—</span>
+              <span class="text-[10px] text-gray-500">UHC Arşivi</span>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-[#0c0717] border border-amber-500/20 p-6">
+            <h2 class="text-sm font-bold text-white mb-3 flex items-center gap-2 font-mono uppercase tracking-wider">
+              <span class="material-symbols-outlined text-amber-400 text-base">bolt</span>
+              Hızlı UHC & Sunucu Müdahale Butonları
+            </h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+              <button type="button" data-quick-cmd="pregen new" data-server="uhc" class="quick-action-btn p-3 rounded-2xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                <span class="material-symbols-outlined text-sm">public</span>
+                <span>UHC Pregen Başlat</span>
+              </button>
+              <button type="button" data-quick-cmd="pregen stop" data-server="uhc" class="quick-action-btn p-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                <span class="material-symbols-outlined text-sm">stop_circle</span>
+                <span>UHC Pregen Durdur</span>
+              </button>
+              <button type="button" data-quick-cmd="start" data-server="uhc" class="quick-action-btn p-3 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                <span class="material-symbols-outlined text-sm">play_circle</span>
+                <span>UHC Maçı Başlat</span>
+              </button>
+              <button type="button" data-quick-cmd="lp sync" data-server="all" class="quick-action-btn p-3 rounded-2xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                <span class="material-symbols-outlined text-sm">sync</span>
+                <span>LuckPerms Sync</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MERKEZİ DB AUDIT LOG -->
+          <div class="rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                  <span class="material-symbols-outlined text-amber-400">history</span>
+                  Merkezi Denetim Kayıtları (Veritabanı Canlı)
+                </h2>
+                <p class="text-[11px] font-mono text-gray-500 mt-0.5">Tüm yetkililerin yaptığı kritik işlemler sunucu veritabanından canlı okunur.</p>
+              </div>
+              <form id="audit-filter-form" class="flex items-center gap-2 font-mono text-xs">
+                <input id="audit-search-input" type="text" placeholder="Yetkili veya işlem ara..." class="bg-black/50 border border-white/10 rounded-xl px-3 py-1.5 text-white focus:border-amber-400 focus:outline-none w-44 sm:w-52" />
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/35 text-amber-300 font-bold cursor-pointer">
+                  Ara
+                </button>
+                <button id="btn-refresh-audit" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 cursor-pointer" title="Yenile">
+                  ↻
+                </button>
+              </form>
+            </div>
+            <div id="audit-log-list" class="space-y-2.5 font-mono text-xs max-h-[340px] overflow-y-auto admin-scroll pr-1">
+              <div class="text-gray-500 text-[11px] py-2">Denetim kayıtları yükleniyor...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKME 2: KADRO & LUCKPERMS RÜTBE ATAMA -->
+        <div id="tab-staff-roles" class="tab-pane hidden space-y-6">
+          <div class="rounded-3xl bg-[#0c0717] border border-purple-500/20 p-6">
+            <h2 class="text-base font-bold text-white mb-2 flex items-center gap-2">
+              <span class="material-symbols-outlined text-purple-400">shield_person</span>
+              Kadro & LuckPerms Senkronizasyonu
+            </h2>
+            <p class="text-xs font-mono text-gray-400 mb-6">
+              Rol değiştirildiğinde ilgili kullanıcının eski JWT oturumu anında geçersiz kılınır (TokenVersion).
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs mb-6">
+              <div>
+                <label class="text-[10px] text-gray-400 uppercase block mb-1.5">Oyuncu Nick</label>
+                <input id="role-target-user" type="text" placeholder="Örn: PlayerName" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-purple-400 focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-[10px] text-gray-400 uppercase block mb-1.5">Web & Discord Rolü</label>
+                <select id="role-select-box" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-purple-400 focus:outline-none">
+                  <option value="Kurucu" data-mc="admin" data-level="1">1. Kurucu (MC: admin)</option>
+                  <option value="Koordinatör" data-mc="admin" data-level="2">2. Koordinatör (MC: admin)</option>
+                  <option value="Yönetici" data-mc="admin" data-level="3">3. Yönetici (MC: admin)</option>
+                  <option value="Gardiyan" data-mc="moderator" data-level="4">4. Gardiyan (MC: moderator)</option>
+                  <option value="Medya Yöneticisi" data-mc="moderator" data-level="5">5. Medya Yöneticisi (MC: moderator)</option>
+                  <option value="Etkinlik Yöneticisi" data-mc="moderator" data-level="6">6. Etkinlik Yöneticisi (MC: moderator)</option>
+                  <option value="Moderatör" data-mc="moderator" data-level="7">7. Moderatör (MC: moderator)</option>
+                  <option value="Rehber" data-mc="rehber" data-level="8">8. Rehber (MC: rehber)</option>
+                  <option value="Medya" data-mc="medya" data-level="9">9. Medya (MC: medya)</option>
+                  <option value="Oyuncu" data-mc="default" data-level="99">✕ Yetkiyi Al / Oyuncu (MC: default)</option>
+                </select>
+              </div>
+              <div class="flex items-end">
+                <button id="btn-assign-role" type="button" class="w-full py-3 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 font-bold transition-all cursor-pointer">
+                  Rolü Ata & Kuyruğa Gönder
+                </button>
+              </div>
+            </div>
+
+            <div id="role-cmd-preview" class="p-3.5 rounded-xl bg-black/60 border border-white/10 font-mono text-xs text-cyan-400">
+              Üretilecek Sunucu Emri: <span class="text-white">lp user &lt;oyuncu&gt; parent set admin</span>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6">
+            <h3 class="text-sm font-bold text-white mb-4 flex items-center gap-2 font-mono uppercase">
+              <span class="material-symbols-outlined text-amber-400 text-base">groups</span>
+              Mevcut Yetkili Kadrosu & Departman Dağılımı
+            </h3>
+            <div id="staff-roster-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs"></div>
+          </div>
+        </div>
+
+        <!-- SEKME 3: OYUNCU SİCİLİ (CEZA GEÇMİŞİ & MESAJ KAYITLARI) + TRTIER CRM -->
+        <div id="tab-player-crm" class="tab-pane hidden space-y-6">
+          <div class="rounded-3xl bg-[#0c0717] border border-indigo-500/20 p-6 space-y-6">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-indigo-400">manage_search</span>
+                Oyuncu Profil Sorgulama, Sicil Kaydı & TRTier Yönetimi
+              </h2>
+              <p class="text-xs font-mono text-gray-400 mt-1">
+                Oyuncunun web hesabını, daha önce yediği mute/ban ceza geçmişini ve oyun içi / site içi mesaj kayıtlarını tek ekranda inceleyin.
+              </p>
+            </div>
+
+            <form id="crm-search-form" class="flex gap-2 font-mono text-xs">
+              <input id="crm-search-input" type="text" required placeholder="Oyuncu Nicki..." class="flex-1 bg-black/60 border border-white/10 rounded-xl p-3 text-white focus:border-indigo-400 focus:outline-none" />
+              <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 font-bold cursor-pointer">
+                Oyuncuyu Getir
+              </button>
+            </form>
+
+            <div id="crm-player-editor" class="p-5 rounded-2xl bg-black/40 border border-white/10 space-y-5 font-mono text-xs">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
+                <div class="flex items-center gap-3">
+                  <img id="crm-avatar" src="https://mc-heads.net/avatar/MHF_Steve/48" class="w-12 h-12 rounded-xl border border-white/10" />
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <strong id="crm-username" class="text-base text-white">Oyuncu seçilmedi</strong>
+                      <span id="crm-kit-badge-slot"></span>
+                    </div>
+                    <span id="crm-status" class="text-[10px] text-gray-400 block mt-0.5">Yukarıdan oyuncu nicki aratın.</span>
+                  </div>
+                </div>
+                <a id="crm-profile-link" href="/profile" target="_blank" class="hidden px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-indigo-300 font-bold transition-all">
+                  Profili Gör &rarr;
+                </a>
+              </div>
+
+              <div id="crm-record-summary" class="hidden grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <div class="p-3 rounded-xl bg-black/50 border border-white/10">
+                  <span class="text-[9px] text-gray-400 uppercase block">Toplam Ceza</span>
+                  <strong id="rec-sum-total" class="text-lg text-white">0</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25">
+                  <span class="text-[9px] text-rose-300 uppercase block">Aktif Ceza</span>
+                  <strong id="rec-sum-active" class="text-lg text-rose-300">0</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-black/50 border border-white/10">
+                  <span class="text-[9px] text-gray-400 uppercase block">Ban Geçmişi</span>
+                  <strong id="rec-sum-bans" class="text-lg text-amber-300">0</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-black/50 border border-white/10">
+                  <span class="text-[9px] text-gray-400 uppercase block">Mute Geçmişi</span>
+                  <strong id="rec-sum-mutes" class="text-lg text-cyan-300">0</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-black/50 border border-white/10">
+                  <span class="text-[9px] text-gray-400 uppercase block">Mesaj Kaydı</span>
+                  <strong id="rec-sum-msgs" class="text-lg text-purple-300">0</strong>
+                </div>
+              </div>
+
+              <div>
+                <h4 class="text-xs font-bold text-amber-300 uppercase mb-3 flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-sm">military_tech</span>
+                  TRTier Kit Derecesi & Puan Güncelleme
+                </h4>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <select id="crm-kit-select" class="bg-black/60 border border-white/10 rounded-xl p-2.5 text-white">
+                    <option value="uhc">Build UHC</option>
+                    <option value="pot">PotPvP (NoDebuff)</option>
+                    <option value="nethpot">NethPot</option>
+                    <option value="sword">Sword</option>
+                    <option value="axe">Axe</option>
+                    <option value="crystal">Crystal</option>
+                    <option value="mace">Mace</option>
+                    <option value="smp">SMP</option>
+                  </select>
+                  <select id="crm-tier-select" class="bg-black/60 border border-white/10 rounded-xl p-2.5 text-white">
+                    <option value="HT1">HT1 (High Tier 1)</option>
+                    <option value="LT1">LT1 (Low Tier 1)</option>
+                    <option value="HT2">HT2 (High Tier 2)</option>
+                    <option value="LT2">LT2 (Low Tier 2)</option>
+                    <option value="HT3">HT3 (High Tier 3)</option>
+                    <option value="LT3">LT3 (Low Tier 3)</option>
+                    <option value="HT4">HT4</option>
+                    <option value="LT4">LT4</option>
+                    <option value="HT5">HT5</option>
+                    <option value="LT5">LT5</option>
+                  </select>
+                  <input id="crm-points-input" type="number" placeholder="Ek Puan (Örn: 120)" class="bg-black/60 border border-white/10 rounded-xl p-2.5 text-white" />
+                  <button type="button" id="crm-save-tier-btn" class="py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 font-bold cursor-pointer">
+                    Tier Kaydet
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 font-mono text-xs">
+              <div class="rounded-2xl bg-black/40 border border-rose-500/20 p-5 space-y-3">
+                <div class="flex items-center justify-between border-b border-white/5 pb-2.5">
+                  <h3 class="text-xs font-bold text-white uppercase flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-rose-400 text-base">gavel</span>
+                    Ceza Geçmişi (Ban / Mute / Uyarı)
+                  </h3>
+                  <span class="text-[10px] text-gray-500">Web + Bridge</span>
+                </div>
+
+                <div id="crm-punishments-list" class="space-y-2.5 max-h-[320px] overflow-y-auto admin-scroll pr-1">
+                  <div class="text-gray-500 text-[11px] py-6 text-center">
+                    Bir oyuncu arattığınızda ban/mute sicili burada listelenir.
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-black/40 border border-cyan-500/20 p-5 space-y-3">
+                <div class="flex items-center justify-between border-b border-white/5 pb-2.5">
+                  <h3 class="text-xs font-bold text-white uppercase flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-cyan-400 text-base">chat</span>
+                    Mesaj Kayıtları (Oyun İçi & Site İçi)
+                  </h3>
+                  <span class="text-[10px] text-gray-500">MC + Duvar + Bilet</span>
+                </div>
+
+                <div id="crm-messages-list" class="space-y-2.5 max-h-[320px] overflow-y-auto admin-scroll pr-1">
+                  <div class="text-gray-500 text-[11px] py-6 text-center">
+                    Bir oyuncu arattığınızda oyun içi ve site içi mesaj geçmişi burada görünür.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKME 4: TURNUVA FABRİKASI, DÜZENLE/SİL/DQ & MAÇ LOGU -->
+        <div id="tab-tournaments-admin" class="tab-pane hidden space-y-6">
+
+          <div class="rounded-3xl bg-[#0c0717] border border-[#ff4e98]/25 p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-white/5 pb-3">
+              <h2 id="tour-form-heading" class="text-base font-bold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-[#ff4e98]">emoji_events</span>
+                Yeni Resmi Turnuva Oluştur (/tournaments Vitrinine Ekle)
+              </h2>
+              <button id="tour-cancel-edit" type="button" class="hidden text-[11px] font-mono text-rose-400 hover:underline cursor-pointer">
+                Düzenlemeyi İptal Et
+              </button>
+            </div>
+
+            <form id="admin-create-tournament-form" class="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+              <input id="tour-edit-slug" type="hidden" value="" />
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Turnuva Başlığı</label>
+                <input id="tour-new-title" type="text" required placeholder="Örn: Haftalık 2v2 UHC Kış Kupası" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Ödül Havuzu</label>
+                <input id="tour-new-prize" type="text" required placeholder="Örn: 2.000 ₺ + 500 Kredi" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+              </div>
+
+              <div>
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Takım Formatı</label>
+                <select id="tour-new-teamsize" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                  <option value="1" data-label="1v1 Solo">1v1 Solo (Bireysel)</option>
+                  <option value="2" data-label="2v2 Duo">2v2 Duo (İkili Takım)</option>
+                  <option value="3" data-label="3v3 Trio" selected>3v3 Trio (Üçlü Takım)</option>
+                  <option value="4" data-label="4v4 Squad">4v4 Squad (Takım Savaşı)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Braket Kapasitesi (Bay Destekli)</label>
+                <select id="tour-new-bracketsize" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                  <option value="4">4 Takım (Yarı Finalden Başlar)</option>
+                  <option value="8">8 Takım (Çeyrek Finalden Başlar)</option>
+                  <option value="16">16 Takım (Son 16)</option>
+                  <option value="32" selected>32 Takım (Tam Çift Kanat)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Tarih & Saat</label>
+                <input id="tour-new-date" type="text" required placeholder="Örn: 20 Kasım 2026 • 20:00" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+              </div>
+
+              <div class="sm:col-span-3">
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Turnuva Kuralları & Açıklama</label>
+                <input id="tour-new-desc" type="text" required placeholder="Kit kuralları, senaryolar ve katılım şartları..." class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+              </div>
+
+              <div class="sm:col-span-3 flex justify-end">
+                <button id="tour-submit-btn" type="submit" class="px-6 py-3 rounded-xl bg-[#ff4e98] hover:brightness-110 text-white font-bold cursor-pointer">
+                  Turnuvayı Yayınla & Kayıtları Aç
+                </button>
+              </div>
+            </form>
+
+            <!-- Mevcut Turnuvalar Listesi (Düzenle / Sil / Katılımcı DQ) -->
+            <div class="pt-4 border-t border-white/5 space-y-2.5">
+              <div class="flex items-center justify-between text-[11px] font-mono text-gray-400">
+                <span>Mevcut Turnuvalar (Düzenle, Sil veya Takım Diskalifiye Et)</span>
+                <button id="btn-refresh-tours" type="button" class="text-[#ff4e98] hover:underline cursor-pointer">Yenile</button>
+              </div>
+              <div id="admin-tournaments-list" class="space-y-3 font-mono text-xs max-h-[300px] overflow-y-auto admin-scroll pr-1">
+                <div class="text-gray-500 text-[11px]">Yükleniyor...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-[#0c0717] border border-purple-500/20 p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-white/5 pb-3">
+              <h3 id="mlog-form-title" class="text-sm font-bold text-white flex items-center gap-2 font-mono uppercase">
+                <span class="material-symbols-outlined text-purple-400 text-base">history_edu</span>
+                UHC Maç Sonucu & Ölüm Logu Yönetimi (/news Arşivi)
+              </h3>
+              <button id="mlog-cancel-edit" type="button" class="hidden text-[11px] font-mono text-rose-400 hover:underline cursor-pointer">
+                Düzenlemeyi İptal Et
+              </button>
+            </div>
+
+            <form id="admin-match-log-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
+              <input id="mlog-edit-code" type="hidden" value="" />
+              <input id="mlog-id" type="text" required placeholder="Maç Kodu (Örn: UHC-1)" class="bg-black/50 border border-white/10 rounded-xl p-2.5 text-white" />
+              <input id="mlog-winner" type="text" required placeholder="Şampiyon Nick / Takım" class="bg-black/50 border border-white/10 rounded-xl p-2.5 text-white" />
+              <input id="mlog-kills" type="number" required placeholder="Şampiyon Kill Sayısı" class="bg-black/50 border border-white/10 rounded-xl p-2.5 text-white" />
+              <input id="mlog-summary" type="text" required placeholder="Önemli Final Logu (Örn: [39:10] xVortex son oyuncuyu kesti!)" class="sm:col-span-2 bg-black/50 border border-white/10 rounded-xl p-2.5 text-white" />
+              <button id="mlog-submit-btn" type="submit" class="py-2.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 font-bold cursor-pointer">
+                Maç Arşivine Ekle
+              </button>
+            </form>
+
+            <div class="pt-4 border-t border-white/5 space-y-2.5">
+              <div class="flex items-center justify-between text-[11px] font-mono text-gray-400">
+                <span>Kayıtlı Maç Logları</span>
+                <button id="btn-refresh-mlogs" type="button" class="text-purple-400 hover:underline cursor-pointer">Yenile</button>
+              </div>
+              <div id="admin-match-logs-list" class="space-y-2 font-mono text-xs max-h-[260px] overflow-y-auto admin-scroll pr-1">
+                <div class="text-gray-500 text-[11px]">Yükleniyor...</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- SEKME 5: SUNUCU EMİR KUYRUĞU -->
+        <div id="tab-bridge-queue" class="tab-pane hidden space-y-6">
+          <div class="rounded-3xl bg-[#0c0717] border border-cyan-500/20 p-6">
+            <div class="flex items-center justify-between mb-4 border-b border-white/5 pb-3">
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-cyan-400">terminal</span>
+                Minecraft Sunucu Köprüsü (PendingCommands)
+              </h2>
+              <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                Polling Aktif (10sn)
+              </span>
+            </div>
+            <p class="text-xs font-mono text-gray-400 mb-4">
+              Komutun hangi sunucuda çalışacağını seçip kuyruğa ekleyin. Her iki sunucuda çalışması gereken komutlar için <strong>Tümü (Duel + UHC)</strong> seçin.
+            </p>
+
+            <form id="bridge-custom-cmd-form" class="flex flex-col sm:flex-row gap-2 mb-4 font-mono text-xs">
+              <select id="bridge-cmd-server" class="sm:w-44 bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-cyan-400 focus:outline-none">
+                <option value="all">Tümü (Duel + UHC)</option>
+                <option value="duel">Sadece Duel</option>
+                <option value="uhc">Sadece UHC</option>
+              </select>
+              <input id="bridge-cmd-input" type="text" required placeholder="Konsol emri (Örn: setslots 60 veya lp user ...)" class="flex-1 bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-cyan-400 focus:outline-none" />
+              <button type="submit" class="px-5 py-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold cursor-pointer whitespace-nowrap">
+                Kuyruğa Ekle
+              </button>
+            </form>
+
+            <div class="flex flex-wrap gap-1.5 mb-6 font-mono text-[11px]">
+              <button type="button" data-tpl="pregen new" data-server="uhc" class="cmd-tpl-btn px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-cyan-300 cursor-pointer">UHC: pregen new</button>
+              <button type="button" data-tpl="pregen stop" data-server="uhc" class="cmd-tpl-btn px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-rose-300 cursor-pointer">UHC: pregen stop</button>
+              <button type="button" data-tpl="start" data-server="uhc" class="cmd-tpl-btn px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-300 cursor-pointer">UHC: start</button>
+              <button type="button" data-tpl="setslots 60" data-server="uhc" class="cmd-tpl-btn px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-amber-300 cursor-pointer">UHC: setslots 60</button>
+              <button type="button" data-tpl="announce UHC maçı 5 dakika içinde başlıyor!" data-server="uhc" class="cmd-tpl-btn px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-purple-300 cursor-pointer">UHC: announce</button>
+              <button type="button" data-tpl="lp sync" data-server="all" class="cmd-tpl-btn px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 cursor-pointer">Tümü: lp sync</button>
+            </div>
+
+            <div id="bridge-commands-list" class="space-y-2 font-mono text-xs max-h-[300px] overflow-y-auto admin-scroll pr-1"></div>
+          </div>
+        </div>
+
+        <!-- SEKME 6: HABER & DUYURU YÖNETİMİ -->
+        <div id="tab-announcements" class="tab-pane hidden space-y-6">
+          <div class="rounded-3xl bg-[#0c0717] border border-pink-500/20 p-6 space-y-6">
+            <div class="flex items-center justify-between border-b border-white/5 pb-3">
+              <h2 id="news-form-title" class="text-base font-bold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-pink-400">campaign</span>
+                Ana Sayfa & /news Duyuru Yayınla
+              </h2>
+              <button id="news-cancel-edit" type="button" class="hidden text-[11px] font-mono text-rose-400 hover:underline cursor-pointer">
+                Düzenlemeyi İptal Et
+              </button>
+            </div>
+
+            <form id="admin-publish-news-form" class="space-y-4 font-mono text-xs">
+              <input id="news-edit-id" type="hidden" value="" />
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="block text-[10px] text-gray-400 uppercase mb-1">Duyuru Başlığı</label>
+                  <input id="news-title-input" type="text" required placeholder="Örn: Büyük Kış Sezonu 3v3 Turnuvası Başlıyor!" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-gray-400 uppercase mb-1">Kategori</label>
+                  <select id="news-category-select" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                    <option value="Güncelleme">Güncelleme</option>
+                    <option value="Turnuva">Turnuva</option>
+                    <option value="Oynanış">Oynanış</option>
+                    <option value="Topluluk">Topluluk</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[10px] text-gray-400 uppercase mb-1">Kaynak Etiketi</label>
+                  <select id="news-source-select" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                    <option value="Yönetim Paneli">Resmi Yönetim</option>
+                    <option value="Discord">Discord Duyurusu</option>
+                    <option value="Sistem">Sistem Yaması</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] text-gray-400 uppercase mb-1">Ödül Havuzu (Opsiyonel)</label>
+                  <input id="news-prize-input" type="text" placeholder="Örn: 1.750 TL" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+                </div>
+                <div class="flex items-end">
+                  <label class="flex items-center gap-2 p-3 rounded-xl bg-black/50 border border-white/10 w-full cursor-pointer">
+                    <input id="news-pinned-check" type="checkbox" class="accent-[#ff4e98] w-4 h-4" />
+                    <span class="text-white font-bold">⚡ Güncel / Sabit</span>
+                  </label>
+                </div>
+              </div>
+
+              <textarea id="news-summary-input" rows="4" required placeholder="Duyuru içeriği..." class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white"></textarea>
+
+              <button id="news-submit-btn" type="submit" class="px-6 py-3 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-500/40 text-pink-300 font-bold cursor-pointer">
+                Haberi Yayınla (API & Ana Sayfa)
+              </button>
+            </form>
+
+            <div class="pt-5 border-t border-white/5 space-y-2.5">
+              <div class="flex items-center justify-between text-[11px] font-mono text-gray-400">
+                <span>Yayınlanmış Haberler & Duyurular</span>
+                <button id="btn-refresh-news" type="button" class="text-pink-400 hover:underline cursor-pointer">Yenile</button>
+              </div>
+              <div id="admin-news-list" class="space-y-2 font-mono text-xs max-h-[280px] overflow-y-auto admin-scroll pr-1">
+                <div class="text-gray-500 text-[11px]">Yükleniyor...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKME 7: TEKLİ & TOPLU E-PİN ÜRETİCİ (KURUCU & KOORDİNATÖR) -->
+        <div id="tab-promo-codes" class="tab-pane hidden space-y-6">
+          <div class="promo-restricted-warning hidden rounded-3xl bg-rose-950/20 border border-rose-500/30 p-8 text-center">
+            <span class="material-symbols-outlined text-4xl text-rose-400 mb-2">lock</span>
+            <h3 class="text-lg font-black text-white">Kurucu & Koordinatör Özel Alanı</h3>
+            <p class="text-xs font-mono text-gray-400 mt-1">
+              Kupon ve E-Pin kodu üretimi yalnızca <strong>Kurucu</strong> ve <strong>Koordinatör</strong> rollerine açıktır.
+            </p>
+          </div>
+
+          <div class="promo-unlocked-content space-y-6">
+            <!-- A) TOPLU E-PİN ÜRETİCİ + .TXT İNDİRME -->
+            <div class="rounded-3xl bg-[#0c0717] border border-amber-500/30 p-6 space-y-5 font-mono text-xs">
+              <div class="border-b border-white/5 pb-3">
+                <h2 class="text-base font-bold text-white flex items-center gap-2 font-sans">
+                  <span class="material-symbols-outlined text-amber-400">dynamic_feed</span>
+                  Toplu E-Pin Üretici (.TXT Dışa Aktar)
+                </h2>
+                <p class="text-gray-400 mt-1">Tek tıkla 1-100 adet benzersiz tek kullanımlık E-Pin kodu üretip stok listeniz için <code>.txt</code> indirin.</p>
+              </div>
+
+              <form id="bulk-promo-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-[10px] text-gray-400 uppercase mb-1">Adet (1-100)</label>
+                  <input id="bulk-promo-count" type="number" min="1" max="100" value="25" required class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-gray-400 uppercase mb-1">Kredi Miktarı</label>
+                  <select id="bulk-promo-rd" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                    <option value="50">50 Kredi</option>
+                    <option value="100" selected>100 Kredi</option>
+                    <option value="250">250 Kredi</option>
+                    <option value="500">500 Kredi</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] text-gray-400 uppercase mb-1">Kod Öneki</label>
+                  <input id="bulk-promo-prefix" type="text" value="PVP" maxlength="10" required class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white uppercase" />
+                </div>
+                <div class="flex items-end">
+                  <button id="btn-bulk-promo-submit" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:brightness-110 text-black font-black uppercase cursor-pointer">
+                    Toplu Üret
+                  </button>
+                </div>
+              </form>
+
+              <div id="bulk-promo-result-box" class="hidden space-y-3 pt-3 border-t border-white/10">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <strong id="bulk-promo-result-label" class="text-emerald-400">Üretilen Kodlar:</strong>
+                  <div class="flex gap-2">
+                    <button id="btn-copy-bulk-codes" type="button" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold cursor-pointer">
+                      Tümünü Kopyala
+                    </button>
+                    <button id="btn-download-bulk-txt" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold cursor-pointer">
+                      .TXT Olarak İndir
+                    </button>
+                  </div>
+                </div>
+                <textarea id="bulk-promo-output" readonly rows="5" class="w-full bg-black/70 border border-emerald-500/30 rounded-xl p-3 text-emerald-300 text-xs"></textarea>
+              </div>
+            </div>
+
+            <!-- B) TEKLİ KUPON / ÇEKİLİŞ KODU -->
+            <div class="rounded-3xl bg-[#0c0717] border border-yellow-500/20 p-6 space-y-6">
+              <h2 class="text-base font-bold text-white flex items-center gap-2 border-b border-white/5 pb-3">
+                <span class="material-symbols-outlined text-yellow-400">confirmation_number</span>
+                Özel Tekli Promosyon & Çekiliş Kodu
+              </h2>
+
+              <form id="create-promo-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 font-mono text-xs">
+                <input id="promo-code-name" type="text" required placeholder="Kod (Örn: PVP-2026)" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white uppercase" />
+                <select id="promo-reward-type" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                  <option value="50 Kredi" data-rd="50">50 Kredi</option>
+                  <option value="100 Kredi" data-rd="100">100 Kredi</option>
+                  <option value="250 Kredi" data-rd="250">250 Kredi</option>
+                  <option value="500 Kredi" data-rd="500">500 Kredi</option>
+                </select>
+                <input id="promo-max-uses" type="number" min="1" value="1" required placeholder="Kullanım Limiti" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+                <button type="submit" class="py-3 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-500/40 text-yellow-300 font-bold cursor-pointer">
+                  Kodu Aktifleştir
+                </button>
+              </form>
+
+              <div id="promo-codes-list" class="space-y-2 font-mono text-xs max-h-[260px] overflow-y-auto admin-scroll pr-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKME 8: KASA, BAKİYE & CANLI SQLITE YEDEKLEME (YALNIZCA KURUCU) -->
+        <div id="tab-treasury" class="tab-pane hidden space-y-6">
+          <div class="founder-restricted-warning hidden rounded-3xl bg-rose-950/20 border border-rose-500/30 p-8 text-center">
+            <span class="material-symbols-outlined text-4xl text-rose-400 mb-2">lock</span>
+            <h3 class="text-lg font-black text-white">Kurucu Özel Alanı</h3>
+            <p class="text-xs font-mono text-gray-400 mt-1">
+              Kasa yönetimi ve canlı SQLite veritabanı yedekleme yalnızca <strong>Kurucu</strong> rolüne açıktır.
+            </p>
+          </div>
+
+          <div class="founder-unlocked-content space-y-6">
+            <div class="rounded-3xl bg-[#0c0717] border border-emerald-500/20 p-6 space-y-5">
+              <h2 class="text-base font-bold text-white flex items-center gap-2 border-b border-white/5 pb-3">
+                <span class="material-symbols-outlined text-emerald-400">account_balance</span>
+                Kasa & Kredi Emisyon Merkezi (Kurucu)
+              </h2>
+
+              <form id="founder-rd-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 font-mono text-xs">
+                <input id="rd-target-user" type="text" required placeholder="Oyuncu Nick (@all = Tümü)" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+                <select id="rd-action-type" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                  <option value="add">+ Bakiye Ekle (Hediye/Yükleme)</option>
+                  <option value="remove">- Bakiye Düş (Ceza/İade)</option>
+                  <option value="set">= Bakiyeyi Sabitle</option>
+                </select>
+                <input id="rd-amount-input" type="number" min="1" required placeholder="Kredi Miktarı (Örn: 500)" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+                <button type="submit" class="py-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold cursor-pointer">
+                  İşlemi Uygula
+                </button>
+              </form>
+            </div>
+
+            <!-- CANLI SQLITE YEDEKLEME (VACUUM INTO) -->
+            <div class="rounded-3xl bg-[#0c0717] border border-cyan-500/25 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-mono text-xs">
+              <div>
+                <h3 class="text-base font-bold text-white flex items-center gap-2 font-sans">
+                  <span class="material-symbols-outlined text-cyan-400">cloud_download</span>
+                  Canlı SQLite Veritabanı Yedeği (VACUUM INTO)
+                </h3>
+                <p class="text-gray-400 mt-1">
+                  Canlı sunucuyu kilitlemeden anlık tutarlı <code>mcpvp.db</code> kopyasını indirir ve denetim kaydına işler.
+                </p>
+              </div>
+              <button id="btn-download-db-backup" type="button" class="px-5 py-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold cursor-pointer whitespace-nowrap flex items-center gap-2 self-start sm:self-center">
+                <span class="material-symbols-outlined text-base">database</span>
+                <span>.DB Yedeğini İndir</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    import { apiFetch, escapeHtml, getToken, renderKitBadgeHtml, syncSession } from '../../lib/api';
+
+    const allowedAdminRoles: Record<string, { label: string; badge: string; level: number; isFounder: boolean; canPromo: boolean }> = {
+      'kurucu': { label: 'Kurucu', badge: 'text-amber-300 border-amber-500/40 bg-amber-500/10', level: 1, isFounder: true, canPromo: true },
+      'koordinatör': { label: 'Koordinatör', badge: 'text-purple-300 border-purple-500/40 bg-purple-500/10', level: 2, isFounder: false, canPromo: true },
+      'koordinator': { label: 'Koordinatör', badge: 'text-purple-300 border-purple-500/40 bg-purple-500/10', level: 2, isFounder: false, canPromo: true },
+      'yönetici': { label: 'Yönetici', badge: 'text-rose-300 border-rose-500/40 bg-rose-500/10', level: 3, isFounder: false, canPromo: false },
+      'yonetici': { label: 'Yönetici', badge: 'text-rose-300 border-rose-500/40 bg-rose-500/10', level: 3, isFounder: false, canPromo: false }
+    };
+
+    const loadingEl = document.getElementById('panel-loading');
+    const unauthorizedEl = document.getElementById('panel-unauthorized');
+    const contentEl = document.getElementById('panel-content');
+    const toastEl = document.getElementById('admin-toast');
+
+    let currentAdmin: { username: string; role: string } = { username: 'Admin', role: 'Kurucu' };
+    let currentRoleInfo = allowedAdminRoles['kurucu'];
+
+    const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.className = type === 'success'
+        ? 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 shadow-2xl backdrop-blur-xl'
+        : 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-rose-500/40 bg-rose-500/10 text-rose-300 shadow-2xl backdrop-blur-xl';
+      setTimeout(() => { toastEl.className = 'hidden'; }, 4000);
+    };
+
+    const formatDateTimeTr = (iso?: string | null) => {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    };
+
+    const navButtons = document.querySelectorAll('.panel-nav-btn');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        if (!target) return;
+        navButtons.forEach(b => { b.classList.remove('bg-white/10', 'text-white'); b.classList.add('text-gray-400'); });
+        btn.classList.add('bg-white/10', 'text-white');
+        btn.classList.remove('text-gray-400');
+        tabPanes.forEach(p => p.classList.add('hidden'));
+        document.getElementById(target)?.classList.remove('hidden');
+      });
+    });
+
+    // 1. MERKEZİ VERİTABANI DENETİM KAYITLARI (GET /api/admin/audit-logs)
+    const auditSearchInput = document.getElementById('audit-search-input') as HTMLInputElement;
+
+    const loadAuditLogs = async () => {
+      const box = document.getElementById('audit-log-list');
+      if (!box) return;
+      const q = (auditSearchInput?.value || '').trim();
+      const queryStr = q ? `?q=${encodeURIComponent(q)}&limit=100` : '?limit=100';
+
+      try {
+        const res = await apiFetch(`/api/admin/audit-logs${queryStr}`);
+        if (!res.ok) throw new Error();
+        const logs: any[] = await res.json();
+
+        if (logs.length === 0) {
+          box.innerHTML = `<div class="text-gray-500 text-[11px] py-4 text-center">Eşleşen denetim kaydı bulunamadı.</div>`;
+          return;
+        }
+
+        box.innerHTML = logs.map(l => `
+          <div class="p-3 rounded-xl bg-black/40 border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span class="text-gray-300 break-words">
+              <strong class="text-amber-300">[${escapeHtml(l.role)}] ${escapeHtml(l.actor)}:</strong> ${escapeHtml(l.text)}
+            </span>
+            <span class="text-[10px] text-gray-500 flex-shrink-0">${escapeHtml(formatDateTimeTr(l.createdAt))}</span>
+          </div>
+        `).join('');
+      } catch {
+        box.innerHTML = `<div class="text-rose-400 text-[11px] py-4 text-center">Denetim kayıtları API'den yüklenemedi.</div>`;
+      }
+    };
+
+    document.getElementById('audit-filter-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadAuditLogs();
+    });
+    document.getElementById('btn-refresh-audit')?.addEventListener('click', loadAuditLogs);
+
+    // 2. SUNUCU EMİR KUYRUĞU
+    const loadBridgeQueue = async () => {
+      const box = document.getElementById('bridge-commands-list');
+      const statPending = document.getElementById('stat-pending-cmds');
+      const headerStatus = document.getElementById('header-queue-status');
+
+      try {
+        const res = await apiFetch('/api/internal/commands');
+        if (!res.ok) throw new Error();
+        const list: any[] = await res.json();
+
+        const pendingCount = list.filter(x => x.status === 'BEKLİYOR').length;
+        if (statPending) statPending.textContent = `${pendingCount} Adet`;
+        if (headerStatus) headerStatus.textContent = `Senkronize (Bekleyen: ${pendingCount})`;
+
+        if (!box) return;
+        if (list.length === 0) {
+          box.innerHTML = `<div class="text-gray-500 text-[11px] py-2">Kuyrukta henüz komut bulunmuyor.</div>`;
+          return;
+        }
+
+        box.innerHTML = list.map(item => {
+          const timeStr = item.createdAt
+            ? new Date(item.createdAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+            : '';
+          const srvLabel = item.server ? String(item.server).toUpperCase() : 'GENEL';
+          return `
+            <div class="p-3 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between gap-2">
+              <div class="truncate">
+                <span class="${item.status === 'BEKLİYOR' ? 'text-amber-400' : 'text-emerald-400'} font-bold">[${escapeHtml(item.status)}]</span>
+                <span class="ml-1.5 px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[9px] font-bold">${escapeHtml(srvLabel)}</span>
+                <code class="text-gray-200 ml-2">${escapeHtml(item.command)}</code>
+                <span class="text-[10px] text-gray-500 ml-2">(${escapeHtml(item.issuedBy || 'Panel')})</span>
+              </div>
+              <span class="text-[10px] text-gray-500 flex-shrink-0">${escapeHtml(timeStr)}</span>
+            </div>
+          `;
+        }).join('');
+      } catch {
+        if (box) box.innerHTML = `<div class="text-rose-400 text-[11px] py-2">Emir kuyruğu yüklenemedi (API / Yetki hatası).</div>`;
+      }
+    };
+
+    const pushServerCommand = async (cmdText: string, server = 'all') => {
+      try {
+        const res = await apiFetch('/api/internal/commands', {
+          method: 'POST',
+          body: JSON.stringify({ command: cmdText, server, issuedBy: currentAdmin.username })
+        }, { json: true });
+        if (res.status === 401 || res.status === 403) {
+          showToast('Yetki veya oturum hatası! Çıkış yapıp tekrar giriş yapın.', 'error');
+          return;
+        }
+        if (!res.ok) {
+          showToast('Emir kuyruğa eklenemedi.', 'error');
+          return;
+        }
+        await Promise.all([loadBridgeQueue(), loadAuditLogs()]);
+        showToast(`[${server.toUpperCase()}] Emir kuyruğa eklendi: ${cmdText}`);
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    };
+
+    document.querySelectorAll('.quick-action-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.getAttribute('data-quick-cmd');
+        const srv = btn.getAttribute('data-server') || 'all';
+        if (cmd) pushServerCommand(cmd, srv);
+      });
+    });
+
+    document.querySelectorAll('.cmd-tpl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('bridge-cmd-input') as HTMLInputElement;
+        const srvSelect = document.getElementById('bridge-cmd-server') as HTMLSelectElement;
+        if (input) input.value = btn.getAttribute('data-tpl') || '';
+        if (srvSelect) srvSelect.value = btn.getAttribute('data-server') || 'all';
+      });
+    });
+
+    document.getElementById('bridge-custom-cmd-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('bridge-cmd-input') as HTMLInputElement;
+      const srvSelect = document.getElementById('bridge-cmd-server') as HTMLSelectElement;
+      if (input?.value.trim()) {
+        pushServerCommand(input.value.trim(), srvSelect?.value || 'all');
+        input.value = '';
+      }
+    });
+
+    // 3. KADRO & LUCKPERMS ROL ATAMA
+    const roleSelect = document.getElementById('role-select-box') as HTMLSelectElement;
+    const roleTarget = document.getElementById('role-target-user') as HTMLInputElement;
+    const cmdPreview = document.getElementById('role-cmd-preview');
+
+    const loadStaffRoster = async () => {
+      const box = document.getElementById('staff-roster-list');
+      const countEl = document.getElementById('stat-staff-count');
+      if (!box) return;
+
+      try {
+        const res = await apiFetch('/api/staff');
+        if (!res.ok) throw new Error();
+        const roster: any[] = await res.json();
+
+        if (countEl) countEl.textContent = `${roster.length} Kişi`;
+
+        if (roster.length === 0) {
+          box.innerHTML = `<div class="col-span-full text-gray-500 text-[11px] py-2">Veritabanında kayıtlı yetkili bulunmuyor.</div>`;
+          return;
+        }
+
+        box.innerHTML = roster.map(s => `
+          <div class="p-3.5 rounded-2xl bg-black/40 border border-white/5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <img src="https://mc-heads.net/avatar/${encodeURIComponent(s.username)}/36" class="w-9 h-9 rounded-xl border border-white/10" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/36'" />
+              <div>
+                <strong class="text-white block">${escapeHtml(s.username)}</strong>
+                <span class="text-[10px] text-purple-300">Web Rolü: ${escapeHtml(s.webRole)}</span>
+              </div>
+            </div>
+            <a href="/profile/${encodeURIComponent(s.username)}" class="text-[10px] text-gray-400 hover:text-white">Profil &rarr;</a>
+          </div>
+        `).join('');
+      } catch {
+        box.innerHTML = `<div class="col-span-full text-rose-400 text-[11px] py-2">Yetkili kadrosu API'den çekilemedi.</div>`;
+      }
+    };
+
+    const updatePreview = () => {
+      const nick = roleTarget?.value.trim() || '<oyuncu>';
+      const selectedOpt = roleSelect?.options[roleSelect.selectedIndex];
+      const mcGroup = selectedOpt?.getAttribute('data-mc') || 'default';
+      if (cmdPreview) {
+        cmdPreview.innerHTML = `Üretilecek Sunucu Emri: <span class="text-white">lp user ${escapeHtml(nick)} parent set ${escapeHtml(mcGroup)}</span>`;
+      }
+    };
+    roleSelect?.addEventListener('change', updatePreview);
+    roleTarget?.addEventListener('input', updatePreview);
+
+    document.getElementById('btn-assign-role')?.addEventListener('click', async () => {
+      const nick = roleTarget?.value.trim();
+      if (!nick) {
+        showToast('Lütfen oyuncu nickini yazın!', 'error');
+        return;
+      }
+      const selectedOpt = roleSelect.options[roleSelect.selectedIndex];
+      const targetLevel = Number(selectedOpt?.getAttribute('data-level') || '99');
+
+      if (!currentRoleInfo.isFounder && targetLevel <= currentRoleInfo.level) {
+        showToast('Kendi rolünüzü veya üstündeki bir rolü başkasına atayamazsınız!', 'error');
+        return;
+      }
+
+      const webRole = roleSelect.value;
+      const mcGroup = selectedOpt?.getAttribute('data-mc') || 'default';
+
+      try {
+        const res = await apiFetch('/api/staff/assign-role', {
+          method: 'POST',
+          body: JSON.stringify({ username: nick, role: webRole, mcGroup, server: 'all' })
+        }, { json: true });
+        const data = await res.json().catch(() => ({ message: 'Yetki hatası!' }));
+        if (!res.ok) {
+          showToast(data.message || 'Rol atama reddedildi!', 'error');
+          return;
+        }
+        showToast(data.message || `${nick} rolü ${webRole} olarak güncellendi!`);
+        roleTarget.value = '';
+        await Promise.all([loadStaffRoster(), loadBridgeQueue(), loadAuditLogs()]);
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    // 4. OYUNCU CRM, SİCİL & TRTIER
+    let activeCrmPlayer = '';
+
+    const getPunishmentTypeBadge = (type: string) => {
+      const t = (type || '').toUpperCase();
+      if (t.includes('BAN')) return 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+      if (t.includes('MUTE')) return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+      if (t.includes('KICK')) return 'bg-purple-500/20 text-purple-300 border-purple-500/40';
+      return 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40';
+    };
+
+    const getSourceBadgeStyle = (source: string) => {
+      const s = (source || '').toLowerCase();
+      if (s.includes('minecraft')) return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+      if (s.includes('bilet')) return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+      return 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35';
+    };
+
+    const loadPlayerRecord = async (nick: string) => {
+      const summaryEl = document.getElementById('crm-record-summary');
+      const punListEl = document.getElementById('crm-punishments-list');
+      const msgListEl = document.getElementById('crm-messages-list');
+      const kitBadgeSlot = document.getElementById('crm-kit-badge-slot');
+
+      if (punListEl) punListEl.innerHTML = `<div class="text-gray-400 text-[11px] py-6 text-center">Ceza sicili sorgulanıyor...</div>`;
+      if (msgListEl) msgListEl.innerHTML = `<div class="text-gray-400 text-[11px] py-6 text-center">Mesaj kayıtları sorgulanıyor...</div>`;
+
+      try {
+        const res = await apiFetch(`/api/admin/players/${encodeURIComponent(nick)}/record`);
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ message: 'Sicil kaydı çekilemedi.' }));
+          if (punListEl) punListEl.innerHTML = `<div class="text-rose-400 text-[11px] py-6 text-center">${escapeHtml(err.message)}</div>`;
+          if (msgListEl) msgListEl.innerHTML = `<div class="text-rose-400 text-[11px] py-6 text-center">${escapeHtml(err.message)}</div>`;
+          summaryEl?.classList.add('hidden');
+          return;
+        }
+
+        const data = await res.json();
+        const summary = data.summary || { totalPunishments: 0, activePunishments: 0, totalBans: 0, totalMutes: 0, totalMessages: 0 };
+        const punishments: any[] = Array.isArray(data.punishments) ? data.punishments : [];
+        const messages: any[] = Array.isArray(data.messages) ? data.messages : [];
+
+        if (kitBadgeSlot) {
+          kitBadgeSlot.innerHTML = data.userProfile?.favoriteKit
+            ? renderKitBadgeHtml(data.userProfile.favoriteKit, true)
+            : '';
+        }
+
+        summaryEl?.classList.remove('hidden');
+        const setEl = (id: string, val: number) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = String(val);
+        };
+        setEl('rec-sum-total', summary.totalPunishments);
+        setEl('rec-sum-active', summary.activePunishments);
+        setEl('rec-sum-bans', summary.totalBans);
+        setEl('rec-sum-mutes', summary.totalMutes);
+        setEl('rec-sum-msgs', summary.totalMessages);
+
+        if (punListEl) {
+          if (punishments.length === 0) {
+            punListEl.innerHTML = `
+              <div class="p-6 rounded-xl bg-black/50 border border-white/5 text-center space-y-1.5">
+                <span class="material-symbols-outlined text-2xl text-emerald-400">verified_user</span>
+                <p class="text-emerald-300 font-bold">Temiz Sicil</p>
+                <p class="text-[11px] text-gray-400">Bu oyuncu için kayıtlı mute, ban veya uyarı bulunmuyor.</p>
+              </div>
+            `;
+          } else {
+            punListEl.innerHTML = punishments.map(p => {
+              const statusClass = p.isActive
+                ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                : 'bg-white/5 text-gray-400 border-white/15';
+              return `
+                <div class="p-3.5 rounded-xl bg-black/60 border border-white/10 space-y-1.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${getPunishmentTypeBadge(p.type)}">${escapeHtml(p.type)}</span>
+                      <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] text-gray-300">${escapeHtml(p.duration || 'Kalıcı')}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 text-[9px] uppercase">${escapeHtml(p.server || 'all')}</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${statusClass}">${escapeHtml(p.statusLabel || (p.isActive ? 'Aktif' : 'Sona Erdi'))}</span>
+                  </div>
+                  <p class="text-gray-200 text-[11px] break-words"><strong class="text-gray-400">Sebep:</strong> ${escapeHtml(p.reason)}</p>
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-500 pt-1 border-t border-white/5">
+                    <span>Yetkili: <strong class="text-amber-300">${escapeHtml(p.issuedBy)}</strong></span>
+                    <span>${escapeHtml(formatDateTimeTr(p.createdAt))}</span>
+                  </div>
+                  ${p.revokedBy ? `<div class="text-[10px] text-emerald-400">Kaldıran: ${escapeHtml(p.revokedBy)} (${escapeHtml(formatDateTimeTr(p.revokedAt))})</div>` : ''}
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        if (msgListEl) {
+          if (messages.length === 0) {
+            msgListEl.innerHTML = `
+              <div class="p-6 rounded-xl bg-black/50 border border-white/5 text-center space-y-1.5">
+                <span class="material-symbols-outlined text-2xl text-gray-500">chat_bubble_outline</span>
+                <p class="text-gray-300 font-bold">Mesaj Kaydı Bulunamadı</p>
+                <p class="text-[11px] text-gray-400">Oyuncunun duvar yorumları, destek biletleri ve oyun içi sohbet kayıtları burada listelenir.</p>
+              </div>
+            `;
+          } else {
+            msgListEl.innerHTML = messages.map(m => `
+              <div class="p-3 rounded-xl bg-black/60 border border-white/10 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="px-2 py-0.5 rounded border text-[9px] font-bold uppercase ${getSourceBadgeStyle(m.source)}">${escapeHtml(m.source)}</span>
+                    <span class="text-[10px] text-gray-400 truncate">${escapeHtml(m.channel)}</span>
+                  </div>
+                  <span class="text-[10px] text-gray-500 flex-shrink-0">${escapeHtml(formatDateTimeTr(m.createdAt))}</span>
+                </div>
+                <p class="text-gray-200 text-[11px] leading-relaxed break-words">${escapeHtml(m.content)}</p>
+              </div>
+            `).join('');
+          }
+        }
+      } catch {
+        if (punListEl) punListEl.innerHTML = `<div class="text-rose-400 text-[11px] py-6 text-center">API bağlantısı kurulamadı.</div>`;
+        if (msgListEl) msgListEl.innerHTML = `<div class="text-rose-400 text-[11px] py-6 text-center">API bağlantısı kurulamadı.</div>`;
+      }
+    };
+
+    document.getElementById('crm-search-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('crm-search-input') as HTMLInputElement;
+      const nick = input?.value.trim();
+      if (!nick) return;
+
+      activeCrmPlayer = nick;
+      const nameEl = document.getElementById('crm-username');
+      const statusEl = document.getElementById('crm-status');
+      const avEl = document.getElementById('crm-avatar') as HTMLImageElement;
+      const profileLink = document.getElementById('crm-profile-link') as HTMLAnchorElement;
+      const kitBadgeSlot = document.getElementById('crm-kit-badge-slot');
+
+      if (nameEl) nameEl.textContent = nick;
+      if (avEl) avEl.src = `https://mc-heads.net/avatar/${encodeURIComponent(nick)}/48`;
+      if (kitBadgeSlot) kitBadgeSlot.innerHTML = '';
+      if (profileLink) {
+        profileLink.href = `/profile/${encodeURIComponent(nick)}`;
+        profileLink.classList.remove('hidden');
+      }
+      if (statusEl) {
+        statusEl.textContent = 'API sorgulanıyor...';
+        statusEl.className = 'text-[10px] text-gray-400 block mt-0.5';
+      }
+
+      loadPlayerRecord(nick);
+
+      try {
+        const res = await apiFetch(`/api/user/profile/${encodeURIComponent(nick)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const role = data.role || 'Oyuncu';
+          const balance = data.balance ?? 0;
+          if (statusEl) {
+            statusEl.textContent = `Web Hesabı Mevcut • Rol: ${role} • Bakiye: ${balance} Kredi`;
+            statusEl.className = 'text-[10px] text-emerald-400 block mt-0.5';
+          }
+          if (kitBadgeSlot && data.favoriteKit) {
+            kitBadgeSlot.innerHTML = renderKitBadgeHtml(data.favoriteKit, true);
+          }
+          showToast(`${nick} profili ve sicil kayıtları getirildi.`);
+        } else {
+          if (statusEl) {
+            statusEl.textContent = 'Web kaydı bulunamadı (Sicil ve TRTier sorgulandı).';
+            statusEl.className = 'text-[10px] text-amber-300 block mt-0.5';
+          }
+          showToast(`${nick} için web hesabı bulunamadı, sicil ve Tier kaydı açık.`, 'error');
+        }
+      } catch {
+        if (statusEl) {
+          statusEl.textContent = 'API bağlantısı kurulamadı.';
+          statusEl.className = 'text-[10px] text-rose-400 block mt-0.5';
+        }
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    document.getElementById('crm-save-tier-btn')?.addEventListener('click', async () => {
+      if (!activeCrmPlayer) {
+        showToast('Önce yukarıdan bir oyuncu aratın!', 'error');
+        return;
+      }
+      const kit = (document.getElementById('crm-kit-select') as HTMLSelectElement).value;
+      const tier = (document.getElementById('crm-tier-select') as HTMLSelectElement).value;
+      const pts = (document.getElementById('crm-points-input') as HTMLInputElement).value || '0';
+
+      try {
+        const res = await apiFetch(`/api/player/${encodeURIComponent(activeCrmPlayer)}/tier`, {
+          method: 'PUT',
+          body: JSON.stringify({ kit, tier, points: Number(pts) })
+        }, { json: true });
+        if (!res.ok) {
+          showToast('Tier güncellenemedi (Yetki/API hatası).', 'error');
+          return;
+        }
+        showToast(`${activeCrmPlayer} -> ${kit.toUpperCase()}: ${tier} kaydedildi!`);
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    // 5. TURNUVA FABRİKASI + DÜZENLEME / SİLME / DQ
+    let cachedAdminTours: any[] = [];
+    const tourEditSlugInput = document.getElementById('tour-edit-slug') as HTMLInputElement;
+    const tourSubmitBtn = document.getElementById('tour-submit-btn') as HTMLButtonElement;
+    const tourCancelEditBtn = document.getElementById('tour-cancel-edit') as HTMLButtonElement;
+    const tourFormHeading = document.getElementById('tour-form-heading');
+
+    const resetTourForm = () => {
+      (document.getElementById('admin-create-tournament-form') as HTMLFormElement)?.reset();
+      if (tourEditSlugInput) tourEditSlugInput.value = '';
+      if (tourSubmitBtn) tourSubmitBtn.textContent = 'Turnuvayı Yayınla & Kayıtları Aç';
+      if (tourFormHeading) tourFormHeading.innerHTML = `<span class="material-symbols-outlined text-[#ff4e98]">emoji_events</span> Yeni Resmi Turnuva Oluştur (/tournaments Vitrinine Ekle)`;
+      tourCancelEditBtn?.classList.add('hidden');
+    };
+
+    tourCancelEditBtn?.addEventListener('click', resetTourForm);
+
+    const loadAdminTournaments = async () => {
+      const box = document.getElementById('admin-tournaments-list');
+      if (!box) return;
+      try {
+        const res = await apiFetch('/api/tournaments');
+        if (res.ok) cachedAdminTours = await res.json();
+      } catch {}
+
+      if (!cachedAdminTours.length) {
+        box.innerHTML = `<div class="text-gray-500 text-[11px] py-2">Henüz oluşturulmuş turnuva bulunmuyor.</div>`;
+        return;
+      }
+
+      box.innerHTML = cachedAdminTours.map(t => {
+        const parts: any[] = Array.isArray(t.participants) ? t.participants : [];
+        const partsChips = parts.length
+          ? parts.map(p => `
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-black/60 border border-white/10 text-[10px] text-gray-200">
+                <span>${escapeHtml(p.name)}</span>
+                <button type="button" data-dq-slug="${escapeHtml(t.id)}" data-dq-team="${escapeHtml(p.name)}" class="btn-admin-dq text-rose-400 hover:text-rose-200 font-bold cursor-pointer" title="Diskalifiye Et (DQ)">✕</button>
+              </span>
+            `).join('')
+          : `<span class="text-[10px] text-gray-500">Kayıtlı takım yok</span>`;
+
+        return `
+          <div class="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0">
+                <strong class="text-white">${escapeHtml(t.title)}</strong>
+                <span class="text-[10px] text-purple-300 ml-2">${escapeHtml(t.modeLabel)} • ${parts.length}/${t.bracketSize}</span>
+                <span class="text-[10px] text-gray-400 block">${escapeHtml(t.prizePool)} • ${escapeHtml(t.date)} • [${escapeHtml(t.status)}]</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button type="button" data-edit-tour="${escapeHtml(t.id)}" class="btn-edit-tour px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold cursor-pointer">Düzenle</button>
+                <button type="button" data-del-tour="${escapeHtml(t.id)}" class="btn-del-tour px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold cursor-pointer">Sil</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-2 border-t border-white/5">${partsChips}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.btn-edit-tour').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const slug = btn.getAttribute('data-edit-tour');
+          const found = cachedAdminTours.find(x => x.id === slug);
+          if (!found) return;
+          tourEditSlugInput.value = found.id;
+          (document.getElementById('tour-new-title') as HTMLInputElement).value = found.title;
+          (document.getElementById('tour-new-prize') as HTMLInputElement).value = found.prizePool;
+          (document.getElementById('tour-new-teamsize') as HTMLSelectElement).value = String(found.teamSize || 3);
+          (document.getElementById('tour-new-bracketsize') as HTMLSelectElement).value = String(found.bracketSize || 16);
+          (document.getElementById('tour-new-date') as HTMLInputElement).value = found.date;
+          (document.getElementById('tour-new-desc') as HTMLInputElement).value = found.description || '';
+          if (tourSubmitBtn) tourSubmitBtn.textContent = 'Turnuva Bilgilerini Güncelle';
+          if (tourFormHeading) tourFormHeading.innerHTML = `<span class="material-symbols-outlined text-amber-400">edit</span> Turnuvayı Düzenle (${escapeHtml(found.title)})`;
+          tourCancelEditBtn?.classList.remove('hidden');
+        });
+      });
+
+      document.querySelectorAll('.btn-del-tour').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const slug = btn.getAttribute('data-del-tour');
+          if (!slug || !confirm('Bu turnuvayı ve braketini kalıcı olarak silmek istediğinize emin misiniz?')) return;
+          try {
+            const res = await apiFetch(`/api/tournaments/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+            if (res.ok) {
+              showToast('Turnuva kalıcı olarak silindi!');
+              await Promise.all([loadAdminTournaments(), loadAuditLogs()]);
+            } else {
+              showToast('Turnuva silinemedi!', 'error');
+            }
+          } catch {
+            showToast('API bağlantı hatası!', 'error');
+          }
+        });
+      });
+
+      document.querySelectorAll('.btn-admin-dq').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const slug = btn.getAttribute('data-dq-slug');
+          const team = btn.getAttribute('data-dq-team');
+          if (!slug || !team || !confirm(`"${team}" takımını diskalifiye etmek (DQ) istediğinize emin misiniz?`)) return;
+          try {
+            const res = await apiFetch(`/api/tournaments/${encodeURIComponent(slug)}/participants/${encodeURIComponent(team)}`, { method: 'DELETE' });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              showToast(data.message || `${team} diskalifiye edildi!`);
+              await Promise.all([loadAdminTournaments(), loadAuditLogs()]);
+            } else {
+              showToast(data.message || 'DQ işlemi başarısız.', 'error');
+            }
+          } catch {
+            showToast('API bağlantı hatası!', 'error');
+          }
+        });
+      });
+    };
+
+    document.getElementById('btn-refresh-tours')?.addEventListener('click', loadAdminTournaments);
+
+    document.getElementById('admin-create-tournament-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editSlug = tourEditSlugInput?.value.trim();
+      const title = (document.getElementById('tour-new-title') as HTMLInputElement).value.trim();
+      const prizePool = (document.getElementById('tour-new-prize') as HTMLInputElement).value.trim();
+      const teamSelect = document.getElementById('tour-new-teamsize') as HTMLSelectElement;
+      const teamSize = Number(teamSelect.value);
+      const modeLabel = teamSelect.options[teamSelect.selectedIndex].getAttribute('data-label') || '3v3 Trio';
+      const bracketSize = Number((document.getElementById('tour-new-bracketsize') as HTMLSelectElement).value);
+      const date = (document.getElementById('tour-new-date') as HTMLInputElement).value.trim();
+      const description = (document.getElementById('tour-new-desc') as HTMLInputElement).value.trim();
+
+      try {
+        const res = editSlug
+          ? await apiFetch(`/api/tournaments/${encodeURIComponent(editSlug)}`, {
+              method: 'PUT',
+              body: JSON.stringify({ title, description, prizePool, date, bracketSize })
+            }, { json: true })
+          : await apiFetch('/api/tournaments', {
+              method: 'POST',
+              body: JSON.stringify({
+                id: `tour-${Date.now()}`,
+                title,
+                description,
+                prizePool,
+                sponsor: 'Resmi Yönetim',
+                modeLabel,
+                teamSize,
+                bracketSize,
+                date
+              })
+            }, { json: true });
+
+        if (!res.ok) {
+          showToast('Turnuva kaydedilemedi.', 'error');
+          return;
+        }
+        showToast(editSlug ? `"${title}" turnuvası güncellendi!` : `"${title}" turnuvası yayınlandı!`);
+        resetTourForm();
+        await Promise.all([loadAdminTournaments(), loadAuditLogs()]);
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    // Maç Logları CRUD
+    let cachedMatchLogs: any[] = [];
+    const mlogEditCodeInput = document.getElementById('mlog-edit-code') as HTMLInputElement;
+    const mlogSubmitBtn = document.getElementById('mlog-submit-btn') as HTMLButtonElement;
+    const mlogCancelEditBtn = document.getElementById('mlog-cancel-edit') as HTMLButtonElement;
+
+    const resetMlogForm = () => {
+      (document.getElementById('admin-match-log-form') as HTMLFormElement)?.reset();
+      if (mlogEditCodeInput) mlogEditCodeInput.value = '';
+      if (mlogSubmitBtn) mlogSubmitBtn.textContent = 'Maç Arşivine Ekle';
+      mlogCancelEditBtn?.classList.add('hidden');
+    };
+
+    mlogCancelEditBtn?.addEventListener('click', resetMlogForm);
+
+    const loadAdminMatchLogs = async () => {
+      const box = document.getElementById('admin-match-logs-list');
+      const countEl = document.getElementById('stat-mlogs-count');
+      if (!box) return;
+      try {
+        const res = await apiFetch('/api/matches/logs');
+        if (res.ok) cachedMatchLogs = await res.json();
+      } catch {}
+
+      if (countEl) countEl.textContent = `${cachedMatchLogs.length} Maç`;
+
+      if (!cachedMatchLogs.length) {
+        box.innerHTML = `<div class="text-gray-500 text-[11px] py-2">Henüz kayıtlı maç logu bulunmuyor.</div>`;
+        return;
+      }
+
+      box.innerHTML = cachedMatchLogs.map(m => `
+        <div class="p-3 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between gap-3">
+          <div class="truncate">
+            <strong class="text-purple-300">${escapeHtml(m.id)}</strong>
+            <span class="text-white ml-2">Şampiyon: ${escapeHtml(m.winner)} (${escapeHtml(m.winnerKills)} Kill)</span>
+            <span class="text-[10px] text-gray-500 block truncate">${escapeHtml((m.logs && m.logs[0]) || '')}</span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" data-edit-mlog="${escapeHtml(m.id)}" class="btn-edit-mlog px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold cursor-pointer">Düzenle</button>
+            <button type="button" data-del-mlog="${escapeHtml(m.id)}" class="btn-del-mlog px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold cursor-pointer">Sil</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.btn-edit-mlog').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-edit-mlog');
+          const found = cachedMatchLogs.find(x => x.id === code);
+          if (!found) return;
+          mlogEditCodeInput.value = found.id;
+          (document.getElementById('mlog-id') as HTMLInputElement).value = found.id;
+          (document.getElementById('mlog-winner') as HTMLInputElement).value = found.winner;
+          (document.getElementById('mlog-kills') as HTMLInputElement).value = String(found.winnerKills ?? 0);
+          (document.getElementById('mlog-summary') as HTMLInputElement).value = (found.logs && found.logs[0]) || '';
+          if (mlogSubmitBtn) mlogSubmitBtn.textContent = 'Maç Logunu Güncelle';
+          mlogCancelEditBtn?.classList.remove('hidden');
+        });
+      });
+
+      document.querySelectorAll('.btn-del-mlog').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const code = btn.getAttribute('data-del-mlog');
+          if (!code || !confirm(`${code} maç kaydını silmek istediğinize emin misiniz?`)) return;
+          try {
+            const res = await apiFetch(`/api/matches/logs/${encodeURIComponent(code)}`, { method: 'DELETE' });
+            if (res.ok) {
+              showToast(`${code} maç logu silindi!`);
+              loadAdminMatchLogs();
+            } else {
+              showToast('Silme yetkisi veya API hatası!', 'error');
+            }
+          } catch {
+            showToast('Silme işlemi başarısız!', 'error');
+          }
+        });
+      });
+    };
+
+    document.getElementById('btn-refresh-mlogs')?.addEventListener('click', loadAdminMatchLogs);
+
+    document.getElementById('admin-match-log-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editCode = mlogEditCodeInput?.value.trim();
+      const id = (document.getElementById('mlog-id') as HTMLInputElement).value.trim();
+      const winner = (document.getElementById('mlog-winner') as HTMLInputElement).value.trim();
+      const kills = Number((document.getElementById('mlog-kills') as HTMLInputElement).value || 0);
+      const logLine = (document.getElementById('mlog-summary') as HTMLInputElement).value.trim();
+
+      try {
+        const res = editCode
+          ? await apiFetch(`/api/matches/logs/${encodeURIComponent(editCode)}`, {
+              method: 'PUT',
+              body: JSON.stringify({ id, winner, winnerKills: kills, logs: [logLine] })
+            }, { json: true })
+          : await apiFetch('/api/matches/logs', {
+              method: 'POST',
+              body: JSON.stringify({ id, winner, winnerKills: kills, logs: [logLine] })
+            }, { json: true });
+
+        if (!res.ok) {
+          showToast('Maç logu kaydedilemedi!', 'error');
+          return;
+        }
+        showToast(editCode ? `${id} maç kaydı güncellendi!` : `${id} maç kaydı /news arşivine eklendi!`);
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+
+      resetMlogForm();
+      loadAdminMatchLogs();
+    });
+
+    // 6. HABER & DUYURU YÖNETİMİ
+    let cachedNews: any[] = [];
+    const newsEditIdInput = document.getElementById('news-edit-id') as HTMLInputElement;
+    const newsSubmitBtn = document.getElementById('news-submit-btn') as HTMLButtonElement;
+    const newsCancelEditBtn = document.getElementById('news-cancel-edit') as HTMLButtonElement;
+    const newsFormTitle = document.getElementById('news-form-title');
+
+    const resetNewsForm = () => {
+      (document.getElementById('admin-publish-news-form') as HTMLFormElement)?.reset();
+      if (newsEditIdInput) newsEditIdInput.value = '';
+      if (newsSubmitBtn) newsSubmitBtn.textContent = 'Haberi Yayınla (API & Ana Sayfa)';
+      if (newsFormTitle) newsFormTitle.innerHTML = `<span class="material-symbols-outlined text-pink-400">campaign</span> Ana Sayfa & /news Duyuru Yayınla`;
+      newsCancelEditBtn?.classList.add('hidden');
+    };
+
+    newsCancelEditBtn?.addEventListener('click', resetNewsForm);
+
+    const loadAdminNews = async () => {
+      const box = document.getElementById('admin-news-list');
+      const countEl = document.getElementById('stat-news-count');
+      if (!box) return;
+      try {
+        const res = await apiFetch('/api/news');
+        if (res.ok) cachedNews = await res.json();
+      } catch {}
+
+      if (countEl) countEl.textContent = `${cachedNews.length} Adet`;
+
+      if (!cachedNews.length) {
+        box.innerHTML = `<div class="text-gray-500 text-[11px] py-2">Henüz yayınlanmış duyuru bulunmuyor.</div>`;
+        return;
+      }
+
+      box.innerHTML = cachedNews.map(n => `
+        <div class="p-3 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between gap-3">
+          <div class="truncate">
+            <span class="px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-300 text-[9px] font-bold uppercase mr-2">${escapeHtml(n.category)}</span>
+            <strong class="text-white">${escapeHtml(n.title)}</strong>
+            <span class="text-[10px] text-gray-500 block truncate mt-0.5">${escapeHtml(n.date)} • ${escapeHtml(n.author)}</span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" data-edit-news="${n.id}" class="btn-edit-news px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold cursor-pointer">Düzenle</button>
+            <button type="button" data-del-news="${n.id}" class="btn-del-news px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold cursor-pointer">Sil</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.btn-edit-news').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-edit-news'));
+          const found = cachedNews.find(x => x.id === id);
+          if (!found) return;
+          newsEditIdInput.value = String(found.id);
+          (document.getElementById('news-title-input') as HTMLInputElement).value = found.title;
+          (document.getElementById('news-category-select') as HTMLSelectElement).value = found.category;
+          (document.getElementById('news-source-select') as HTMLSelectElement).value = found.source || 'Yönetim Paneli';
+          (document.getElementById('news-prize-input') as HTMLInputElement).value = found.prizePool || '';
+          (document.getElementById('news-pinned-check') as HTMLInputElement).checked = Boolean(found.isPinned);
+          (document.getElementById('news-summary-input') as HTMLTextAreaElement).value = found.summary;
+          if (newsSubmitBtn) newsSubmitBtn.textContent = 'Değişiklikleri Kaydet (Güncelle)';
+          if (newsFormTitle) newsFormTitle.innerHTML = `<span class="material-symbols-outlined text-amber-400">edit</span> Duyuruyu Düzenle (#${found.id})`;
+          newsCancelEditBtn?.classList.remove('hidden');
+        });
+      });
+
+      document.querySelectorAll('.btn-del-news').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-del-news');
+          if (!id || !confirm('Bu duyuruyu kalıcı olarak silmek istediğinize emin misiniz?')) return;
+          try {
+            const res = await apiFetch(`/api/news/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+              showToast('Duyuru kalıcı olarak silindi!');
+              loadAdminNews();
+            } else {
+              showToast('Duyuru silinemedi!', 'error');
+            }
+          } catch {
+            showToast('Duyuru silinemedi!', 'error');
+          }
+        });
+      });
+    };
+
+    document.getElementById('btn-refresh-news')?.addEventListener('click', loadAdminNews);
+
+    document.getElementById('admin-publish-news-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = newsEditIdInput?.value.trim();
+      const title = (document.getElementById('news-title-input') as HTMLInputElement).value.trim();
+      const category = (document.getElementById('news-category-select') as HTMLSelectElement).value;
+      const source = (document.getElementById('news-source-select') as HTMLSelectElement).value;
+      const prizePool = (document.getElementById('news-prize-input') as HTMLInputElement).value.trim();
+      const isPinned = (document.getElementById('news-pinned-check') as HTMLInputElement).checked;
+      const summary = (document.getElementById('news-summary-input') as HTMLTextAreaElement).value.trim();
+
+      const payload = {
+        title,
+        category,
+        source,
+        prizePool: prizePool || null,
+        isPinned,
+        summary,
+        author: currentAdmin.username,
+        date: new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' })
+      };
+
+      try {
+        const res = editId
+          ? await apiFetch(`/api/news/${editId}`, {
+              method: 'PUT',
+              body: JSON.stringify(payload)
+            }, { json: true })
+          : await apiFetch('/api/news', {
+              method: 'POST',
+              body: JSON.stringify(payload)
+            }, { json: true });
+
+        if (!res.ok) {
+          showToast('Duyuru kaydedilemedi!', 'error');
+          return;
+        }
+        showToast(editId ? 'Duyuru başarıyla güncellendi!' : 'Duyuru başarıyla yayınlandı!');
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+
+      resetNewsForm();
+      loadAdminNews();
+    });
+
+    // 7. TEKLİ & TOPLU E-PİN ÜRETİCİ
+    const loadPromoCodes = async () => {
+      const box = document.getElementById('promo-codes-list');
+      if (!box) return;
+      let list: any[] = [];
+      try {
+        const res = await apiFetch('/api/admin/promos');
+        if (res.ok) list = await res.json();
+      } catch {}
+
+      if (!list.length) {
+        box.innerHTML = `<div class="text-gray-500 text-[11px]">Henüz aktif promosyon/E-Pin kodu yok.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(p => `
+        <div class="p-3 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between">
+          <div>
+            <strong class="text-yellow-300">${escapeHtml(p.code)}</strong>
+            <span class="text-gray-400 ml-2">Ödül: ${escapeHtml(p.rewardLabel)}</span>
+          </div>
+          <span class="text-[11px] text-gray-400">Kullanım: ${p.currentUses} / ${p.maxUses}</span>
+        </div>
+      `).join('');
+    };
+
+    let lastGeneratedBulkCodes: string[] = [];
+    let lastBulkMeta = { count: 0, rdAmount: 0 };
+
+    document.getElementById('bulk-promo-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentRoleInfo.canPromo) {
+        showToast('Bu işlem için Kurucu veya Koordinatör olmalısınız!', 'error');
+        return;
+      }
+
+      const count = Number((document.getElementById('bulk-promo-count') as HTMLInputElement).value || 10);
+      const rdAmount = Number((document.getElementById('bulk-promo-rd') as HTMLSelectElement).value || 100);
+      const prefix = (document.getElementById('bulk-promo-prefix') as HTMLInputElement).value.trim().toUpperCase() || 'PVP';
+      const btn = document.getElementById('btn-bulk-promo-submit') as HTMLButtonElement;
+
+      if (btn) btn.disabled = true;
+      try {
+        const res = await apiFetch('/api/admin/promos/bulk', {
+          method: 'POST',
+          body: JSON.stringify({ count, rdAmount, maxUses: 1, prefix })
+        }, { json: true });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !Array.isArray(data.codes)) {
+          showToast(data.message || 'Toplu E-Pin üretilemedi.', 'error');
+          return;
+        }
+
+        lastGeneratedBulkCodes = data.codes;
+        lastBulkMeta = { count: data.codes.length, rdAmount };
+
+        const outBox = document.getElementById('bulk-promo-result-box');
+        const outLabel = document.getElementById('bulk-promo-result-label');
+        const outArea = document.getElementById('bulk-promo-output') as HTMLTextAreaElement;
+
+        if (outLabel) outLabel.textContent = `${data.codes.length} Adet ${rdAmount} Kredi Tek Kullanımlık E-Pin Üretildi:`;
+        if (outArea) outArea.value = data.codes.join('\n');
+        outBox?.classList.remove('hidden');
+
+        showToast(`${data.codes.length} adet ${rdAmount} Kredi E-Pin başarıyla üretildi!`);
+        await Promise.all([loadPromoCodes(), loadAuditLogs()]);
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btn-copy-bulk-codes')?.addEventListener('click', async () => {
+      if (!lastGeneratedBulkCodes.length) return;
+      try {
+        await navigator.clipboard.writeText(lastGeneratedBulkCodes.join('\n'));
+        showToast(`${lastGeneratedBulkCodes.length} adet kod panoya kopyalandı!`);
+      } catch {
+        showToast('Panoya kopyalanamadı.', 'error');
+      }
+    });
+
+    document.getElementById('btn-download-bulk-txt')?.addEventListener('click', () => {
+      if (!lastGeneratedBulkCodes.length) return;
+      const blob = new Blob([lastGeneratedBulkCodes.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mcpvp-epin-${lastBulkMeta.rdAmount}Kredi-${lastBulkMeta.count}adet.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('.TXT dosyası indirildi!');
+    });
+
+    document.getElementById('create-promo-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentRoleInfo.canPromo) {
+        showToast('Bu işlem için Kurucu veya Koordinatör olmalısınız!', 'error');
+        return;
+      }
+
+      const code = (document.getElementById('promo-code-name') as HTMLInputElement).value.trim().toUpperCase();
+      const rewardSelect = document.getElementById('promo-reward-type') as HTMLSelectElement;
+      const rewardLabel = rewardSelect.value;
+      const rdAmount = Number(rewardSelect.options[rewardSelect.selectedIndex].getAttribute('data-rd') || '50');
+      const maxUses = Number((document.getElementById('promo-max-uses') as HTMLInputElement).value || '1');
+      if (!code) return;
+
+      try {
+        const res = await apiFetch('/api/admin/promos', {
+          method: 'POST',
+          body: JSON.stringify({ code, rewardLabel, rdAmount, maxUses })
+        }, { json: true });
+        if (!res.ok) {
+          showToast('Kupon oluşturma yetkiniz yok veya işlem başarısız!', 'error');
+          return;
+        }
+        showToast(`${code} kodu aktif edildi!`);
+        (e.target as HTMLFormElement).reset();
+        await Promise.all([loadPromoCodes(), loadAuditLogs()]);
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    // 8. KASA & CANLI SQLITE YEDEKLEME (KURUCU)
+    document.getElementById('founder-rd-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const target = (document.getElementById('rd-target-user') as HTMLInputElement).value.trim();
+      const action = (document.getElementById('rd-action-type') as HTMLSelectElement).value;
+      const amount = Number((document.getElementById('rd-amount-input') as HTMLInputElement).value || 0);
+
+      try {
+        const res = await apiFetch('/api/admin/treasury', {
+          method: 'POST',
+          body: JSON.stringify({ target, action, amount, issuer: currentAdmin.username })
+        }, { json: true });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(data.message || 'Kasa işlemi reddedildi (Kurucu yetkisi gerekir)!', 'error');
+          return;
+        }
+        showToast(data.message || `${target} için ${amount} Kredi kasa işlemi tamamlandı!`);
+        (e.target as HTMLFormElement).reset();
+        loadAuditLogs();
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    document.getElementById('btn-download-db-backup')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-download-db-backup') as HTMLButtonElement;
+      if (btn) btn.disabled = true;
+      try {
+        const res = await apiFetch('/api/admin/backup/database');
+        if (!res.ok) {
+          showToast('Veritabanı yedeği indirilemedi (Kurucu yetkisi gerekir).', 'error');
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        a.download = `mcpvp-backup-${stamp}.db`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Canlı SQLite veritabanı yedeği indirildi!');
+        loadAuditLogs();
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    // CANLI OTURUM VE YETKİ DOĞRULAMA (/api/auth/me)
+    const initAdminPanel = async () => {
+      if (!getToken()) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+
+      const freshUser = await syncSession(true);
+      if (!freshUser) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+
+      currentAdmin = freshUser;
+      const roleKey = (freshUser.role || '').trim().toLowerCase();
+      const roleInfo = allowedAdminRoles[roleKey];
+
+      if (!roleInfo) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+
+      currentRoleInfo = roleInfo;
+      loadingEl?.classList.add('hidden');
+      contentEl?.classList.remove('hidden');
+
+      const staffUsername = document.getElementById('staff-username');
+      const staffRoleBadge = document.getElementById('staff-role-badge');
+      const staffAvatar = document.getElementById('staff-avatar') as HTMLImageElement;
+
+      if (staffUsername) staffUsername.textContent = freshUser.username;
+      if (staffAvatar) staffAvatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(freshUser.username)}/48`;
+      if (staffRoleBadge) {
+        staffRoleBadge.textContent = roleInfo.label;
+        staffRoleBadge.className = `text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border ${roleInfo.badge}`;
+      }
+
+      if (!roleInfo.isFounder) {
+        document.querySelectorAll('.founder-unlocked-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.founder-restricted-warning').forEach(el => el.classList.remove('hidden'));
+      } else {
+        document.querySelectorAll('.founder-lock-icon').forEach(el => el.remove());
+      }
+
+      if (!roleInfo.canPromo) {
+        document.querySelectorAll('.promo-unlocked-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.promo-restricted-warning').forEach(el => el.classList.remove('hidden'));
+      } else {
+        document.querySelectorAll('.promo-lock-icon').forEach(el => el.remove());
+      }
+
+      if (!roleInfo.isFounder) {
+        const roleSelectEl = document.getElementById('role-select-box') as HTMLSelectElement;
+        if (roleSelectEl) {
+          Array.from(roleSelectEl.options).forEach(opt => {
+            const optLevel = Number(opt.getAttribute('data-level') || '99');
+            if (optLevel <= roleInfo.level) opt.remove();
+          });
+        }
+      }
+
+      loadAuditLogs();
+      loadBridgeQueue();
+      loadStaffRoster();
+      loadAdminTournaments();
+      loadAdminNews();
+      loadAdminMatchLogs();
+      loadPromoCodes();
+
+      setInterval(() => {
+        if (!document.hidden) loadBridgeQueue();
+      }, 10000);
+    };
+
+    initAdminPanel();
+  </script>
+</BaseLayout>
