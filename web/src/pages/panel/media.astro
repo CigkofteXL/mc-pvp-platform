@@ -1,0 +1,435 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const prerender = false;
+---
+
+<BaseLayout
+  title="Creator Studio — MC PvP Platform"
+  selectionClass="selection:bg-red-500 selection:text-white"
+  ambientPreset="red"
+>
+  <!-- Sağ Üst Bildirim Toast -->
+  <div id="media-toast" class="fixed top-24 right-6 z-50 hidden px-5 py-3.5 rounded-2xl text-xs font-mono border shadow-2xl backdrop-blur-xl transition-all"></div>
+
+  <div id="panel-loading" class="flex-1 flex flex-col items-center justify-center p-10 z-10">
+    <div class="w-10 h-10 border-2 border-red-400 border-t-transparent rounded-full animate-spin"></div>
+    <p class="font-mono text-xs text-gray-400 mt-4">Creator Studio yetkisi doğrulanıyor...</p>
+  </div>
+
+  <div id="panel-unauthorized" class="hidden flex-1 flex flex-col items-center justify-center p-10 z-10 text-center">
+    <div class="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4 shadow-xl">
+      <span class="material-symbols-outlined text-3xl">videocam_off</span>
+    </div>
+    <h2 class="text-2xl font-black text-white">Yalnızca İçerik Üreticileri</h2>
+    <p class="text-xs font-mono text-gray-400 max-w-sm mt-2">
+      Creator Studio'ya yalnızca <strong>Medya ve Medya Yöneticisi</strong> kadrosu erişebilir.
+    </p>
+    <a href="/" class="mt-6 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-mono font-bold transition-all">Ana Sayfaya Dön</a>
+  </div>
+
+  <main id="panel-content" class="hidden flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 relative z-10">
+
+    <!-- Üst Yönetim Dönüş Çubuğu -->
+    <div id="admin-return-bar" class="hidden flex-wrap items-center justify-between gap-4 mb-6 p-3 rounded-2xl bg-[#0c0717] border border-white/[0.08]">
+      <div class="flex items-center gap-2 text-xs font-mono text-gray-400 px-2">
+        <span class="material-symbols-outlined text-amber-400 text-base">hub</span>
+        <span>Üst Yönetim Köprüsü:</span>
+      </div>
+      <div class="flex gap-2">
+        <a href="/panel/admin" class="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-mono font-bold">Admin Panel</a>
+        <a href="/panel/staff" class="px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-gray-300 text-xs font-mono font-bold">Staff Panel</a>
+      </div>
+    </div>
+
+    <!-- Üst Başlık & Canlı Cüzdan Kartı -->
+    <div class="rounded-3xl bg-[#0c0717] border border-red-500/20 p-6 mb-8 flex flex-col lg:flex-row items-center justify-between gap-6 shadow-2xl">
+      <div class="flex items-center gap-4">
+        <img id="staff-avatar" src="https://mc-heads.net/avatar/MHF_Steve/48" alt="Avatar" class="w-14 h-14 rounded-2xl border border-red-500/30 bg-black/50" />
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 id="staff-username" class="text-2xl font-black text-white">Creator</h1>
+            <span id="staff-role-badge" class="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border">MEDYA</span>
+          </div>
+          <span class="text-xs font-mono text-gray-400 block mt-1">MC PvP Creator Studio • İçerik Üretici Araçları</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="px-4 py-2.5 rounded-2xl bg-black/40 border border-white/5 font-mono text-xs text-center">
+          <span class="text-[9px] text-gray-500 uppercase block">Cüzdan Bakiyesi</span>
+          <strong id="creator-wallet-rd" class="text-emerald-400 text-sm">— Kredi</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+
+      <aside class="lg:col-span-1 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-3 shadow-xl space-y-1">
+        <span class="px-3 text-[9px] font-mono uppercase tracking-widest text-gray-500 block mb-1">Creator Araçları</span>
+
+        <button data-tab="tab-raffle" class="panel-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-white bg-white/10 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-pink-400">casino</span>
+          <span>1. Canlı Yayın Çekiliş</span>
+        </button>
+
+        <button data-tab="tab-rd-calc" class="panel-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-red-400">calculate</span>
+          <span>2. İzlenme & Ödül Hesapla</span>
+        </button>
+
+        <button data-tab="tab-brand-assets" class="panel-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-cyan-400">palette</span>
+          <span>3. Marka & Logo Kit</span>
+        </button>
+      </aside>
+
+      <section class="lg:col-span-3 space-y-6">
+
+        <div id="tab-raffle" class="tab-pane space-y-6">
+          <div class="rounded-3xl bg-[#0c0717] border border-pink-500/20 p-6 space-y-5 font-mono text-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2 font-sans">
+                  <span class="material-symbols-outlined text-pink-400">casino</span>
+                  Canlı Yayın Hızlı Çekiliş (Raffle) Seçici
+                </h2>
+                <p class="text-gray-400 mt-0.5">Yayın sohbetinden katılan izleyicilerin nicklerini yapıştırıp anında rastgele talihli belirleyin.</p>
+              </div>
+              <span id="raffle-pool-count" class="text-[11px] px-2.5 py-1 rounded-lg bg-pink-500/15 text-pink-300 border border-pink-500/30 font-bold">
+                Havuz: 0 Kişi
+              </span>
+            </div>
+
+            <div class="space-y-2">
+              <label class="block text-[10px] text-gray-400 uppercase">Katılımcı Listesi (Virgül, boşluk veya alt alta ayırarak yazın)</label>
+              <textarea id="raffle-participants" rows="5" placeholder="Örn:&#10;Player1&#10;Player2&#10;Player3&#10;Player4" class="w-full bg-black/50 border border-white/10 rounded-2xl p-4 text-white focus:border-pink-400 focus:outline-none"></textarea>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <label class="flex items-center gap-2 text-gray-300 cursor-pointer select-none">
+                <input id="raffle-remove-winner" type="checkbox" checked class="accent-pink-500 w-4 h-4 rounded" />
+                <span>Seçilen kazananı havuzdan çıkar (Aynı kişi tekrar çıkmasın)</span>
+              </label>
+
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-clear-raffle" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 cursor-pointer">
+                  Temizle
+                </button>
+                <button type="button" id="btn-draw-raffle" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:brightness-110 text-white font-black uppercase tracking-wider cursor-pointer shadow-lg">
+                  🎲 Kazanan Seç
+                </button>
+              </div>
+            </div>
+
+            <div id="raffle-winner-box" class="p-4 rounded-2xl bg-black/50 border border-white/10 text-sm font-bold text-gray-400">
+              Kazanan bekleniyor...
+            </div>
+
+            <div id="raffle-history-wrap" class="hidden pt-3 border-t border-white/5 space-y-2">
+              <span class="text-[10px] text-gray-400 uppercase block">Bu Yayında Seçilen Kazananlar:</span>
+              <div id="raffle-winners-list" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-rd-calc" class="tab-pane hidden space-y-6">
+          <div class="rounded-3xl bg-[#0c0717] border border-red-500/20 p-6 space-y-5 font-mono text-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2 font-sans">
+                  <span class="material-symbols-outlined text-red-400">calculate</span>
+                  İçerik İzlenme & Kredi Ödül Hesaplayıcı
+                </h2>
+                <p class="text-gray-400 mt-0.5">Sunucuda çektiğiniz Shorts, TikTok veya uzun videoların tahmini kredi karşılığını hesaplayın.</p>
+              </div>
+              <span class="text-[11px] text-red-300 bg-red-500/10 border border-red-500/30 px-2.5 py-1 rounded-lg">
+                1.000 İzlenme = 40 Kredi
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Platform</label>
+                <select id="vid-platform" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-red-400 focus:outline-none">
+                  <option value="YouTube Shorts">YouTube Shorts</option>
+                  <option value="YouTube Video">YouTube Uzun Video</option>
+                  <option value="TikTok">TikTok</option>
+                  <option value="Instagram Reels">Instagram Reels</option>
+                  <option value="Kick / Twitch Klip">Kick / Twitch Klip</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Video İzlenme Sayısı</label>
+                <input id="vid-views" type="number" min="100" value="2500" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-red-400 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-black/50 border border-white/10 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] text-gray-400 uppercase block">Tahmini Video Ödülü</span>
+                <strong id="calc-std-rd" class="text-2xl text-emerald-400 mt-1 block">100 Kredi</strong>
+              </div>
+              <span class="text-[11px] text-gray-400">Standart Creator Tarifesi</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="text-gray-300 leading-relaxed">
+                Videonuz yayınlandıktan sonra bağlantısını <strong>Canlı Destek</strong> üzerinden ileterek izlenme kontrolü sonrası kredi ödülünüzü cüzdanınıza tanımlatabilirsiniz.
+              </div>
+              <a href="/support" class="px-5 py-3 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-300 font-bold whitespace-nowrap text-center">
+                Ödül Talebi Aç &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-brand-assets" class="tab-pane hidden space-y-6">
+          <div class="rounded-3xl bg-[#0c0717] border border-cyan-500/20 p-6 space-y-5 font-mono text-xs">
+            <div class="border-b border-white/5 pb-3">
+              <h2 class="text-base font-bold text-white flex items-center gap-2 font-sans">
+                <span class="material-symbols-outlined text-cyan-400">palette</span>
+                Resmi Logo, Web Adresi & Renk Paleti
+              </h2>
+              <p class="text-gray-400 mt-1">Video kapaklarınızda (thumbnail) ve yayın açıklamalarınızda kullanabileceğiniz resmi varlıklar.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                  <img src="/assets/images/logo.png" alt="Logo" class="w-12 h-12 rounded-xl bg-black/60 p-1.5 border border-white/10 object-contain" onerror="this.style.display='none'" />
+                  <div>
+                    <strong class="text-white block">Resmi Sunucu Logosu</strong>
+                    <span class="text-[10px] text-gray-400">Şeffaf Arka Plan (PNG)</span>
+                  </div>
+                </div>
+                <a href="/assets/images/logo.png" download="Logo.png" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold whitespace-nowrap">
+                  PNG İndir
+                </a>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-between gap-4">
+                <div>
+                  <strong class="text-white block">Resmi Web & Sunucu Adresi</strong>
+                  <span class="text-xs text-emerald-400 font-bold mt-0.5 block">play.example.com</span>
+                </div>
+                <button type="button" data-copy-text="play.example.com" class="copy-asset-btn px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold cursor-pointer">
+                  Kopyala
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <span class="text-[10px] text-gray-400 uppercase block mb-2.5">Resmi Neon Renk Kodları (Tıkla & Kopyala)</span>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button type="button" data-copy-text="#ff4e98" class="copy-asset-btn p-3.5 rounded-2xl bg-black/40 hover:bg-white/5 border border-white/10 flex items-center gap-3 cursor-pointer text-left">
+                  <span class="w-7 h-7 rounded-lg flex-shrink-0" style="background-color: #ff4e98;"></span>
+                  <div>
+                    <strong class="text-white block">Neon Pink</strong>
+                    <span class="text-[10px] text-gray-400">#FF4E98</span>
+                  </div>
+                </button>
+                <button type="button" data-copy-text="#9b27ff" class="copy-asset-btn p-3.5 rounded-2xl bg-black/40 hover:bg-white/5 border border-white/10 flex items-center gap-3 cursor-pointer text-left">
+                  <span class="w-7 h-7 rounded-lg flex-shrink-0" style="background-color: #9b27ff;"></span>
+                  <div>
+                    <strong class="text-white block">Neon Violet</strong>
+                    <span class="text-[10px] text-gray-400">#9B27FF</span>
+                  </div>
+                </button>
+                <button type="button" data-copy-text="#0c0717" class="copy-asset-btn p-3.5 rounded-2xl bg-black/40 hover:bg-white/5 border border-white/10 flex items-center gap-3 cursor-pointer text-left">
+                  <span class="w-7 h-7 rounded-lg border border-white/20 flex-shrink-0" style="background-color: #0c0717;"></span>
+                  <div>
+                    <strong class="text-white block">Obsidian Dark</strong>
+                    <span class="text-[10px] text-gray-400">#0C0717</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    import { escapeHtml, getToken, syncSession } from '../../lib/api';
+
+    const mediaRoles: Record<string, { label: string; badge: string; isAdmin: boolean }> = {
+      'kurucu': { label: 'Kurucu', badge: 'text-amber-300 border-amber-500/40 bg-amber-500/10', isAdmin: true },
+      'koordinatör': { label: 'Koordinatör', badge: 'text-purple-300 border-purple-500/40 bg-purple-500/10', isAdmin: true },
+      'koordinator': { label: 'Koordinatör', badge: 'text-purple-300 border-purple-500/40 bg-purple-500/10', isAdmin: true },
+      'yönetici': { label: 'Yönetici', badge: 'text-rose-300 border-rose-500/40 bg-rose-500/10', isAdmin: true },
+      'yonetici': { label: 'Yönetici', badge: 'text-rose-300 border-rose-500/40 bg-rose-500/10', isAdmin: true },
+      'medya yöneticisi': { label: 'Medya Yöneticisi', badge: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10', isAdmin: false },
+      'medya yoneticisi': { label: 'Medya Yöneticisi', badge: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10', isAdmin: false },
+      'medya+': { label: 'Medya', badge: 'text-amber-300 border-amber-500/40 bg-amber-500/10', isAdmin: false },
+      'medya': { label: 'Medya', badge: 'text-red-300 border-red-500/40 bg-red-500/10', isAdmin: false }
+    };
+
+    const loadingEl = document.getElementById('panel-loading');
+    const unauthorizedEl = document.getElementById('panel-unauthorized');
+    const contentEl = document.getElementById('panel-content');
+    const toastEl = document.getElementById('media-toast');
+
+    const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.className = type === 'success'
+        ? 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-amber-500/40 bg-amber-500/10 text-amber-300 shadow-2xl backdrop-blur-xl'
+        : 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-rose-500/40 bg-rose-500/10 text-rose-300 shadow-2xl backdrop-blur-xl';
+      setTimeout(() => { toastEl.className = 'hidden'; }, 4000);
+    };
+
+    const initPanel = async () => {
+      if (!getToken()) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+
+      const user = await syncSession(true);
+      if (!user) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+
+      const roleKey = (user.role || '').trim().toLowerCase();
+      const roleData = mediaRoles[roleKey];
+
+      if (!roleData) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+
+      loadingEl?.classList.add('hidden');
+      contentEl?.classList.remove('hidden');
+
+      const staffUsername = document.getElementById('staff-username');
+      const staffRoleBadge = document.getElementById('staff-role-badge');
+      const staffAvatar = document.getElementById('staff-avatar') as HTMLImageElement;
+      const walletEl = document.getElementById('creator-wallet-rd');
+
+      if (staffUsername) staffUsername.textContent = user.username;
+      if (staffAvatar) staffAvatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(user.username)}/48`;
+      if (staffRoleBadge) {
+        staffRoleBadge.textContent = roleData.label;
+        staffRoleBadge.className = `text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border ${roleData.badge}`;
+      }
+      if (walletEl) walletEl.textContent = `${user.balance ?? 0} Kredi`;
+
+      if (roleData.isAdmin) {
+        document.getElementById('admin-return-bar')?.classList.replace('hidden', 'flex');
+      }
+    };
+
+    initPanel();
+
+    const navButtons = document.querySelectorAll('.panel-nav-btn');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        if (!target) return;
+        navButtons.forEach(b => { b.classList.remove('bg-white/10', 'text-white'); b.classList.add('text-gray-400'); });
+        btn.classList.add('bg-white/10', 'text-white');
+        btn.classList.remove('text-gray-400');
+        tabPanes.forEach(p => p.classList.add('hidden'));
+        document.getElementById(target)?.classList.remove('hidden');
+      });
+    });
+
+    const raffleInput = document.getElementById('raffle-participants') as HTMLTextAreaElement;
+    const poolCountEl = document.getElementById('raffle-pool-count');
+    const removeWinnerChk = document.getElementById('raffle-remove-winner') as HTMLInputElement;
+    const winBox = document.getElementById('raffle-winner-box');
+    const historyWrap = document.getElementById('raffle-history-wrap');
+    const winnersListEl = document.getElementById('raffle-winners-list');
+    const drawnWinners: string[] = [];
+
+    const parseParticipants = (): string[] => {
+      const raw = raffleInput?.value || '';
+      return raw.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
+    };
+
+    const updatePoolCount = () => {
+      const names = parseParticipants();
+      if (poolCountEl) poolCountEl.textContent = `Havuz: ${names.length} Kişi`;
+    };
+
+    raffleInput?.addEventListener('input', updatePoolCount);
+
+    document.getElementById('btn-clear-raffle')?.addEventListener('click', () => {
+      if (raffleInput) raffleInput.value = '';
+      drawnWinners.length = 0;
+      if (winnersListEl) winnersListEl.innerHTML = '';
+      historyWrap?.classList.add('hidden');
+      if (winBox) {
+        winBox.className = 'p-4 rounded-2xl bg-black/50 border border-white/10 text-sm font-bold text-gray-400';
+        winBox.textContent = 'Kazanan bekleniyor...';
+      }
+      updatePoolCount();
+    });
+
+    document.getElementById('btn-draw-raffle')?.addEventListener('click', () => {
+      const names = parseParticipants();
+      if (names.length === 0) {
+        showToast('Lütfen önce katılımcı nicklerini yazın!', 'error');
+        return;
+      }
+
+      const winnerIndex = Math.floor(Math.random() * names.length);
+      const winner = names[winnerIndex];
+
+      if (removeWinnerChk?.checked && raffleInput) {
+        names.splice(winnerIndex, 1);
+        raffleInput.value = names.join('\n');
+        updatePoolCount();
+      }
+
+      drawnWinners.push(winner);
+      if (winBox) {
+        winBox.className = 'p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/35 text-sm font-bold text-emerald-300';
+        winBox.innerHTML = `🎉 Kazanan Talihli: <strong class="text-amber-300 underline text-base ml-1">${escapeHtml(winner)}</strong>`;
+      }
+
+      if (historyWrap && winnersListEl) {
+        historyWrap.classList.remove('hidden');
+        winnersListEl.innerHTML = drawnWinners.map((w, idx) => `
+          <span class="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
+            #${idx + 1} ${escapeHtml(w)}
+          </span>
+        `).join('');
+      }
+
+      showToast(`Çekiliş sonucu: ${winner} kazandı!`);
+    });
+
+    const viewsInput = document.getElementById('vid-views') as HTMLInputElement;
+    const stdRdEl = document.getElementById('calc-std-rd');
+
+    const updateRdCalc = () => {
+      const views = Math.max(0, Number(viewsInput?.value || 0));
+      const std = Math.round((views / 1000) * 40);
+      if (stdRdEl) stdRdEl.textContent = `${std} Kredi`;
+    };
+
+    viewsInput?.addEventListener('input', updateRdCalc);
+    updateRdCalc();
+
+    document.querySelectorAll('.copy-asset-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.getAttribute('data-copy-text') || '';
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(`Kopyalandı: ${text}`);
+        } catch {
+          showToast('Panoya kopyalanamadı.', 'error');
+        }
+      });
+    });
+  </script>
+</BaseLayout>
