@@ -1,0 +1,891 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const prerender = false;
+---
+
+<BaseLayout title="Hesap Yönetimi & Profilim — MC PvP Platform">
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-10 relative z-10">
+
+    <!-- Üst Başlık & Hızlı Geçiş -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
+      <div class="min-w-0">
+        <h1 class="text-3xl font-black text-white tracking-tight flex items-center gap-3">
+          <span class="material-symbols-outlined text-[#ff4e98] text-3xl">manage_accounts</span>
+          Hesap Kontrol Paneli
+        </h1>
+        <p class="text-xs font-mono text-gray-400 mt-1">
+          Kişisel bilgilerinizi, arkadaşlarınızı, cüzdan hareketlerinizi ve sipariş teslimatlarınızı yönetin.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 flex-shrink-0">
+        <a 
+          href="/shop" 
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 text-xs font-mono font-bold text-amber-300 transition-all whitespace-nowrap">
+          <span class="material-symbols-outlined text-sm">add_card</span>
+          <span>Kredi Yükle / Market</span>
+        </a>
+        <a 
+          id="view-public-profile-btn"
+          href="#" 
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 hover:border-[#ff4e98]/40 text-xs font-mono font-bold text-white transition-all whitespace-nowrap">
+          <span class="material-symbols-outlined text-sm text-[#ff4e98]">visibility</span>
+          <span>Genel Profilimi Aç</span>
+          <span>&rarr;</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Alert Bildirim Kutusu -->
+    <div id="settings-alert" class="hidden mb-6 p-4 rounded-2xl text-xs font-mono border"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- SOL SÜTUN: ANA KİMLİK & CÜZDAN KARTI (4 KOLON) -->
+      <div class="lg:col-span-4 space-y-6">
+        
+        <div style="background-color: #0c0717 !important;" class="rounded-3xl border border-white/[0.09] p-6 shadow-2xl relative overflow-hidden flex flex-col items-center text-center">
+          <div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#ff4e98] to-transparent"></div>
+
+          <div class="relative mb-4">
+            <img 
+              id="me-avatar" 
+              src="https://mc-heads.net/avatar/MHF_Steve/128" 
+              alt="Avatar" 
+              onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/128'"
+              class="w-24 h-24 rounded-2xl border-2 border-white/10 bg-black/60 p-1 shadow-2xl"
+            />
+          </div>
+
+          <h2 id="me-username" class="text-xl font-black text-white tracking-tight">Oyuncu</h2>
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-2">
+            <span id="me-role" class="text-[10px] font-mono font-bold text-[#ff4e98] bg-[#ff4e98]/10 border border-[#ff4e98]/30 px-3 py-1 rounded-full uppercase">
+              OYUNCU
+            </span>
+            <span id="me-custom-title-badge" class="text-[10px] font-mono font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-full">
+              Savaşçı
+            </span>
+          </div>
+
+          <!-- Dinamik Favori Kit Rozeti -->
+          <div id="me-fav-kit-badge-slot" class="mt-3 flex justify-center"></div>
+
+          <!-- Cüzdan Kutusu -->
+          <div class="w-full mt-6 p-4 rounded-2xl bg-black/50 border border-white/10 flex items-center justify-between">
+            <div class="text-left">
+              <span class="text-[10px] font-mono text-gray-400 uppercase block">Cüzdan Bakiyesi</span>
+              <span class="text-xl font-black font-mono text-white"><span id="me-balance">0</span> <span class="text-xs text-[#ff4e98]">Kredi</span></span>
+            </div>
+            <a href="/shop" class="px-3 py-1.5 rounded-xl bg-[#ff4e98]/20 hover:bg-[#ff4e98]/30 text-[#ff4e98] border border-[#ff4e98]/30 text-[11px] font-mono font-bold transition-all">
+              + Yükle
+            </a>
+          </div>
+
+          <div class="w-full border-t border-white/5 my-5"></div>
+
+          <div class="w-full space-y-2.5 text-left font-mono text-xs text-gray-400">
+            <div class="flex items-center justify-between">
+              <span>Arkadaşlar:</span>
+              <strong id="me-friends-count" class="text-cyan-400">0 Arkadaş</strong>
+            </div>
+            <div class="flex items-center justify-between">
+              <span>Saygı / GG Puanı:</span>
+              <strong id="me-gg-count" class="text-amber-300">🔥 0 GG</strong>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- SAĞ SÜTUN: 4 SEKMELİ YÖNETİM PANELİ (8 KOLON) -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- Sekme Navigasyon Çubuğu -->
+        <div style="background-color: #0c0717 !important;" class="rounded-2xl border border-white/[0.09] p-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[11px]">
+          <button data-me-tab="tab-general" class="me-tab-btn py-2.5 px-2 rounded-xl bg-[#ff4e98] text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all whitespace-nowrap">
+            <span class="material-symbols-outlined text-sm flex-shrink-0">badge</span>
+            <span>Profil & Sosyal</span>
+          </button>
+          <button data-me-tab="tab-wallet-orders" class="me-tab-btn py-2.5 px-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all whitespace-nowrap">
+            <span class="material-symbols-outlined text-sm text-amber-400 flex-shrink-0">receipt_long</span>
+            <span>Cüzdan & Sipariş</span>
+          </button>
+          <button data-me-tab="tab-friends" class="me-tab-btn py-2.5 px-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all relative whitespace-nowrap">
+            <span class="material-symbols-outlined text-sm text-pink-400 flex-shrink-0">group_add</span>
+            <span>Arkadaşlar</span>
+            <span id="friends-req-badge" class="hidden w-4 h-4 rounded-full bg-[#ff4e98] text-white text-[9px] flex items-center justify-center font-black">0</span>
+          </button>
+          <button data-me-tab="tab-security" class="me-tab-btn py-2.5 px-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all whitespace-nowrap">
+            <span class="material-symbols-outlined text-sm text-emerald-400 flex-shrink-0">security</span>
+            <span>Güvenlik</span>
+          </button>
+        </div>
+
+        <!-- SEKME 1: PROFİL, DISCORD & YAYINCI KANALLARI -->
+        <div id="tab-general" class="me-tab-pane rounded-3xl border border-white/[0.09] p-6 sm:p-8 shadow-2xl space-y-6" style="background-color: #0c0717 !important;">
+          
+          <h3 class="text-base font-bold text-white flex items-center gap-2 border-b border-white/5 pb-4">
+            <span class="material-symbols-outlined text-purple-400 text-lg">badge</span>
+            Profil Detayları & Yayıncı Bağlantıları
+          </h3>
+
+          <div class="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-semibold text-gray-300 flex items-center gap-2">
+                <svg class="w-4 h-4 fill-[#5865F2]" viewBox="0 0 24 24"><path d="M20.317 4.37a19.79 19.79 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.028C.533 9.046-.32 13.58.099 18.058a.082.082 0 00.031.056 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.291.074.074 0 01.078-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 01.079.01c.12.098.245.198.372.292a.077.077 0 01-.007.128c-.598.343-1.22.645-1.873.892a.076.076 0 00-.04.106c.36.7.772 1.363 1.225 1.994a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419z"/></svg>
+                Discord Hesabı
+              </span>
+              <span id="dc-status-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border text-gray-400 border-white/10 bg-white/5">
+                Yükleniyor...
+              </span>
+            </div>
+
+            <div id="dc-unlinked-box" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <p class="text-[11px] font-mono text-gray-400">
+                Hesabınızı Discord ile eşleyerek tek tıkla giriş yapabilir ve sunucu rollerinizi alabilirsiniz.
+              </p>
+              <a 
+                id="dc-link-btn"
+                href="#"
+                class="px-4 py-2.5 rounded-xl bg-[#5865F2] hover:bg-[#4752c4] text-white text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all shadow-md shadow-[#5865F2]/20 whitespace-nowrap active:scale-95">
+                <span class="material-symbols-outlined text-sm">link</span>
+                <span>Discord Bağla</span>
+              </a>
+            </div>
+
+            <div id="dc-linked-box" class="hidden flex items-center justify-between p-3 rounded-xl bg-black/60 border border-emerald-500/20">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-emerald-400 text-lg">check_circle</span>
+                <div>
+                  <span id="dc-linked-tag" class="text-xs font-mono font-bold text-white block">@discord_user</span>
+                  <span id="dc-linked-id" class="text-[10px] font-mono text-gray-500 block">ID: 000000000000000000</span>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded-lg">
+                Kilitli / Değiştirilemez
+              </span>
+            </div>
+          </div>
+
+          <form id="profile-details-form" class="space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+              <div>
+                <div class="min-h-[26px] flex items-center justify-between gap-2 mb-1.5">
+                  <label class="text-xs font-mono text-gray-300 font-semibold">Favori Oyun Kiti</label>
+                  <span id="kit-badge-live-preview"></span>
+                </div>
+                <select 
+                  id="favorite-kit-select"
+                  class="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-3 text-xs font-mono text-white focus:outline-none focus:border-[#ff4e98] transition-colors">
+                  <option value="pot">PotPvP (Nodebuff)</option>
+                  <option value="uhc">Build UHC</option>
+                  <option value="nethpot">NethPot</option>
+                  <option value="sword">Sword</option>
+                  <option value="axe">Axe & Shield</option>
+                  <option value="crystal">Crystal PvP</option>
+                  <option value="mace">Mace</option>
+                  <option value="smp">SMP</option>
+                  <option value="spear">Spear</option>
+                  <option value="speed">Speed</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="min-h-[26px] flex items-center justify-between gap-2 mb-1.5">
+                  <label class="text-xs font-mono text-gray-300 font-semibold">Vitrin Ünvanı (Title)</label>
+                </div>
+                <select 
+                  id="custom-title-select"
+                  class="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-3 text-xs font-mono text-white focus:outline-none focus:border-[#ff4e98] transition-colors">
+                  <option value="Savaşçı">Savaşçı (Varsayılan)</option>
+                  <option value="UHC Gazisi">UHC Gazisi</option>
+                  <option value="Combo Makinesi">Combo Makinesi</option>
+                  <option value="Kalkan Kıran">Kalkan Kıran</option>
+                  <option value="Arena Gladyatörü">Arena Gladyatörü</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-mono text-gray-300 font-semibold mb-1.5">Profil Biyografisi (Bio)</label>
+              <textarea 
+                id="bio-input" 
+                rows="3"
+                placeholder="Profilinde diğer oyuncuların göreceği kısa bir tanıtım yazısı..."
+                class="w-full bg-black/60 border border-white/10 rounded-xl p-3 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-[#ff4e98] transition-colors resize-none"></textarea>
+            </div>
+
+            <div class="border-t border-white/5 pt-5">
+              <h4 class="text-xs font-mono font-bold uppercase text-pink-400 mb-3 flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">live_tv</span>
+                Yayıncı & İçerik Kanalları (Profil Üst Vitrininde Gözükür)
+              </h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+                <div>
+                  <label class="block text-[10px] text-gray-400 mb-1">YouTube Kanalı</label>
+                  <input id="social-youtube" type="text" placeholder="Örn: @kanaliniz" class="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-[#ff4e98]" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-gray-400 mb-1">Canlı Yayın (Kick / Twitch)</label>
+                  <input id="social-twitch" type="text" placeholder="Örn: kick.com/kullanici" class="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-[#ff4e98]" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-gray-400 mb-1">TikTok Hesabı</label>
+                  <input id="social-tiktok" type="text" placeholder="Örn: @kullanici" class="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-[#ff4e98]" />
+                </div>
+              </div>
+            </div>
+
+            <button 
+              id="save-profile-btn"
+              type="submit" 
+              class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#ff4e98] to-[#e01e74] hover:brightness-110 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-[#ff4e98]/20 flex items-center gap-2 cursor-pointer disabled:opacity-50">
+              <span class="material-symbols-outlined text-sm">save</span>
+              <span>Profil Bilgilerini Kaydet</span>
+            </button>
+          </form>
+
+        </div>
+
+        <!-- SEKME 2: CÜZDAN & SİPARİŞ GEÇMİŞİ (CANLI TESLİMAT TAKİBİ) -->
+        <div id="tab-wallet-orders" class="me-tab-pane hidden rounded-3xl border border-white/[0.09] p-6 sm:p-8 shadow-2xl space-y-6 font-mono text-xs" style="background-color: #0c0717 !important;">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2 font-sans">
+                <span class="material-symbols-outlined text-amber-400">receipt_long</span>
+                Cüzdan Hareketleri & Mağaza Siparişleri
+              </h3>
+              <p class="text-[11px] text-gray-400 mt-0.5">Satın aldığınız ürünlerin oyun sunucusuna teslim durumunu ve tüm kredi hareketlerini canlı takip edin.</p>
+            </div>
+            <button id="btn-refresh-wallet-history" type="button" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-amber-300 font-bold cursor-pointer self-start sm:self-auto flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-sm">refresh</span>
+              <span>Yenile</span>
+            </button>
+          </div>
+
+          <!-- Sipariş Teslimatları -->
+          <div class="space-y-3">
+            <h4 class="text-xs font-bold text-amber-300 uppercase flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-sm">local_shipping</span>
+              Mağaza Siparişlerim & Oyun İçi Teslimat Durumu
+            </h4>
+            <div id="me-orders-list" class="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+              <div class="text-gray-500 py-4 text-center">Siparişler yükleniyor...</div>
+            </div>
+          </div>
+
+          <!-- Kredi Hareket Geçmişi -->
+          <div class="space-y-3 pt-4 border-t border-white/5">
+            <h4 class="text-xs font-bold text-cyan-300 uppercase flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-sm">account_balance_wallet</span>
+              Kredi Hesap Hareketleri
+            </h4>
+            <div id="me-transactions-list" class="space-y-2 max-h-[280px] overflow-y-auto pr-1">
+              <div class="text-gray-500 py-4 text-center">İşlemler yükleniyor...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKME 3: ARKADAŞLAR & KREDİ TRANSFERİ -->
+        <div id="tab-friends" class="me-tab-pane hidden rounded-3xl border border-white/[0.09] p-6 sm:p-8 shadow-2xl space-y-8" style="background-color: #0c0717 !important;">
+          
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-5">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-[#ff4e98]">group_add</span>
+                Arkadaşlık & Sosyal Merkez
+              </h3>
+              <p class="text-xs font-mono text-gray-400 mt-0.5">Oyuncu ekleyin, gelen istekleri yönetin ve arkadaşlarınıza kredi gönderin.</p>
+            </div>
+
+            <form id="add-friend-form" class="flex gap-2 font-mono text-xs">
+              <input 
+                id="add-friend-input" 
+                type="text" 
+                required 
+                placeholder="Oyuncu Nicki Yaz..." 
+                class="bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-[#ff4e98]"
+              />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#ff4e98] hover:brightness-110 text-white font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                <span class="material-symbols-outlined text-sm">person_add</span>
+                <span>İstek Gönder</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-black/40 border border-pink-500/20 space-y-3 font-mono text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-pink-400 font-bold flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">mark_email_unread</span>
+                Gelen Arkadaşlık İstekleri
+              </span>
+              <span id="incoming-req-count" class="text-[10px] px-2 py-0.5 rounded bg-pink-500/20 text-pink-300">0 Yeni</span>
+            </div>
+            <div id="incoming-friends-list" class="space-y-2">
+              <div class="text-gray-500 text-[11px] py-2">Yükleniyor...</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-xs font-mono font-bold uppercase text-gray-300 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                Arkadaş Listem
+              </h4>
+              <span class="text-[11px] font-mono text-gray-500">Tıkla & Profili Gör</span>
+            </div>
+
+            <div id="my-friends-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
+              <div class="col-span-full text-gray-500 text-[11px] py-4 text-center">Yükleniyor...</div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-white/5 font-mono text-xs">
+            <div class="p-4 rounded-2xl bg-black/40 border border-emerald-500/25 space-y-3">
+              <h4 class="text-emerald-400 font-bold flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-base">currency_exchange</span>
+                Arkadaşına Kredi Gönder
+              </h4>
+              <form id="transfer-rd-form" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input id="transfer-target" type="text" required placeholder="Alıcı Nick" class="bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-400" />
+                <input id="transfer-amount" type="number" min="5" required placeholder="Miktar (Kredi)" class="bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-400" />
+                <button type="submit" class="py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold cursor-pointer">
+                  Bakiyeden Transfer Et
+                </button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- SEKME 4: GÜVENLİK -->
+        <div id="tab-security" class="me-tab-pane hidden rounded-3xl border border-white/[0.09] p-6 sm:p-8 shadow-2xl space-y-6" style="background-color: #0c0717 !important;">
+          <div class="p-5 rounded-2xl bg-black/40 border border-emerald-500/25 space-y-2.5 font-mono text-xs">
+            <h4 class="text-xs font-bold text-white uppercase flex items-center gap-2">
+              <span class="material-symbols-outlined text-sm text-emerald-400">verified_user</span>
+              Hesap Güvenliği & Şifre Yönetimi
+            </h4>
+            <p class="text-gray-300 leading-relaxed">
+              Hesap şifreleri güvenlik gereği yalnızca Minecraft sunucusu üzerinden yönetilir. Şifre değiştiğinde tüm eski web oturumları anında kapatılır.
+            </p>
+            <ul class="text-[11px] text-gray-400 space-y-1.5 pt-1 list-disc list-inside">
+              <li><strong class="text-amber-300">Cracked Hesaplar:</strong> Şifreni değiştirmek için lobide <code class="text-white bg-white/10 px-1.5 py-0.5 rounded">/changepassword &lt;eski&gt; &lt;yeni&gt;</code> yaz; web şifren otomatik güncellenir.</li>
+              <li><strong class="text-emerald-300">Orijinal (Premium) Hesaplar:</strong> Şifreye gerek olmadan lobiden <code class="text-white bg-white/10 px-1.5 py-0.5 rounded">/webcode</code> veya bağlı Discord hesabınla giriş yapabilirsin.</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <script>
+    import { apiFetch, escapeHtml, getStoredUser, getToken, renderKitBadgeHtml, syncSession } from '../../lib/api';
+
+    const token = getToken();
+    let currentUser = getStoredUser();
+
+    if (!token || !currentUser) {
+      window.location.href = '/login';
+    }
+
+    const meUsername = document.getElementById('me-username');
+    const meAvatar = document.getElementById('me-avatar') as HTMLImageElement;
+    const meRole = document.getElementById('me-role');
+    const meBalance = document.getElementById('me-balance');
+    const meTitleBadge = document.getElementById('me-custom-title-badge');
+    const meKitBadgeSlot = document.getElementById('me-fav-kit-badge-slot');
+    const kitLivePreview = document.getElementById('kit-badge-live-preview');
+    const meFriendsCount = document.getElementById('me-friends-count');
+    const meGgCount = document.getElementById('me-gg-count');
+    const publicBtn = document.getElementById('view-public-profile-btn') as HTMLAnchorElement;
+    
+    const bioInput = document.getElementById('bio-input') as HTMLTextAreaElement;
+    const kitSelect = document.getElementById('favorite-kit-select') as HTMLSelectElement;
+    const titleSelect = document.getElementById('custom-title-select') as HTMLSelectElement;
+    const socialYoutube = document.getElementById('social-youtube') as HTMLInputElement;
+    const socialTwitch = document.getElementById('social-twitch') as HTMLInputElement;
+    const socialTiktok = document.getElementById('social-tiktok') as HTMLInputElement;
+
+    const alertBox = document.getElementById('settings-alert');
+    const form = document.getElementById('profile-details-form') as HTMLFormElement;
+    const saveBtn = document.getElementById('save-profile-btn') as HTMLButtonElement;
+
+    const dcBadge = document.getElementById('dc-status-badge');
+    const dcUnlinkedBox = document.getElementById('dc-unlinked-box');
+    const dcLinkedBox = document.getElementById('dc-linked-box');
+    const dcLinkedTag = document.getElementById('dc-linked-tag');
+    const dcLinkedId = document.getElementById('dc-linked-id');
+    const dcLinkBtn = document.getElementById('dc-link-btn') as HTMLAnchorElement;
+
+    const formatDateTr = (iso?: string | null) => {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    };
+
+    const updateFavoriteKitBadges = (kitKey?: string | null) => {
+      if (meKitBadgeSlot) meKitBadgeSlot.innerHTML = renderKitBadgeHtml(kitKey, false);
+      if (kitLivePreview) kitLivePreview.innerHTML = renderKitBadgeHtml(kitKey, true);
+    };
+
+    kitSelect?.addEventListener('change', () => {
+      updateFavoriteKitBadges(kitSelect.value);
+    });
+
+    const showAlert = (msg: string, type: 'success' | 'error') => {
+      if (!alertBox) return;
+      alertBox.textContent = msg;
+      alertBox.className = type === 'success'
+        ? 'block mb-6 p-4 rounded-2xl text-xs font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+        : 'block mb-6 p-4 rounded-2xl text-xs font-mono border border-rose-500/40 bg-rose-500/10 text-rose-300';
+      
+      setTimeout(() => { alertBox.className = 'hidden'; }, 4000);
+    };
+
+    const tabBtns = document.querySelectorAll('.me-tab-btn');
+    const tabPanes = document.querySelectorAll('.me-tab-pane');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-me-tab');
+        if (!target) return;
+        tabBtns.forEach(b => {
+          b.classList.remove('bg-[#ff4e98]', 'text-white');
+          b.classList.add('text-gray-400');
+        });
+        btn.classList.add('bg-[#ff4e98]', 'text-white');
+        btn.classList.remove('text-gray-400');
+        tabPanes.forEach(p => p.classList.add('hidden'));
+        document.getElementById(target)?.classList.remove('hidden');
+        if (target === 'tab-wallet-orders') {
+          loadWalletHistory();
+        }
+      });
+    });
+
+    // CÜZDAN & SİPARİŞ GEÇMİŞİ
+    const loadWalletHistory = async () => {
+      if (!currentUser) return;
+      const ordersBox = document.getElementById('me-orders-list');
+      const txBox = document.getElementById('me-transactions-list');
+      if (!ordersBox || !txBox) return;
+
+      try {
+        const res = await apiFetch(`/api/user/wallet-history/${encodeURIComponent(currentUser.username)}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const orders: any[] = Array.isArray(data.orders) ? data.orders : [];
+        const transactions: any[] = Array.isArray(data.transactions) ? data.transactions : [];
+
+        if (orders.length === 0) {
+          ordersBox.innerHTML = `<div class="p-4 rounded-2xl bg-black/40 border border-white/5 text-gray-500 text-center">Henüz mağaza siparişiniz bulunmuyor.</div>`;
+        } else {
+          ordersBox.innerHTML = orders.map(o => {
+            const isDelivered = o.status === 'TAMAMLANDI';
+            const badge = isDelivered
+              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+              : 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+            const giftNote = o.isGift
+              ? `<span class="text-[10px] text-amber-300 block">🎁 ${escapeHtml(o.buyerUsername)} &rarr; ${escapeHtml(o.targetUsername)}</span>`
+              : '';
+            return `
+              <div class="p-3.5 rounded-2xl bg-black/50 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <strong class="text-white">#${o.id} • ${escapeHtml(o.itemName)}</strong>
+                    <span class="text-[#ff4e98] font-bold">${o.price} Kredi</span>
+                  </div>
+                  ${giftNote}
+                  <span class="text-[10px] text-gray-500 block mt-0.5">${escapeHtml(formatDateTr(o.createdAt))}</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg border text-[10px] font-bold uppercase self-start sm:self-center ${badge}">
+                  ${escapeHtml(o.status)}
+                </span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        if (transactions.length === 0) {
+          txBox.innerHTML = `<div class="p-4 rounded-2xl bg-black/40 border border-white/5 text-gray-500 text-center">Henüz cüzdan hareketi bulunmuyor.</div>`;
+        } else {
+          txBox.innerHTML = transactions.map(tx => {
+            const isPositive = Number(tx.amount) >= 0;
+            const amtColor = isPositive ? 'text-emerald-400' : 'text-rose-400';
+            const sign = isPositive ? '+' : '';
+            return `
+              <div class="p-3 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="px-1.5 py-0.5 rounded bg-white/5 text-gray-300 text-[9px] font-bold uppercase mr-1.5">${escapeHtml(tx.type)}</span>
+                  <span class="text-gray-200">${escapeHtml(tx.description)}</span>
+                  <span class="text-[10px] text-gray-500 block mt-0.5">${escapeHtml(formatDateTr(tx.createdAt))} • Bakiye: ${tx.balanceAfter} Kredi</span>
+                </div>
+                <strong class="text-sm font-black flex-shrink-0 ${amtColor}">${sign}${tx.amount} Kredi</strong>
+              </div>
+            `;
+          }).join('');
+        }
+      } catch {
+        ordersBox.innerHTML = `<div class="text-rose-400 py-4 text-center">Sipariş geçmişi yüklenemedi.</div>`;
+        txBox.innerHTML = `<div class="text-rose-400 py-4 text-center">Cüzdan hareketleri yüklenemedi.</div>`;
+      }
+    };
+
+    document.getElementById('btn-refresh-wallet-history')?.addEventListener('click', loadWalletHistory);
+
+    const renderFriendsSystem = async () => {
+      if (!currentUser) return;
+      const incomingEl = document.getElementById('incoming-friends-list');
+      const incomingCountEl = document.getElementById('incoming-req-count');
+      const navBadgeEl = document.getElementById('friends-req-badge');
+      const gridEl = document.getElementById('my-friends-grid');
+
+      let friends: string[] = [];
+      let incoming: string[] = [];
+
+      try {
+        const res = await apiFetch(`/api/friends/${encodeURIComponent(currentUser.username)}`);
+        if (res.ok) {
+          const data = await res.json();
+          friends = Array.isArray(data.friends) ? data.friends : [];
+          incoming = Array.isArray(data.incoming) ? data.incoming : [];
+        }
+      } catch {}
+
+      if (meFriendsCount) meFriendsCount.textContent = `${friends.length} Arkadaş`;
+      if (incomingCountEl) incomingCountEl.textContent = `${incoming.length} Yeni`;
+      if (navBadgeEl) {
+        navBadgeEl.textContent = String(incoming.length);
+        navBadgeEl.classList.toggle('hidden', incoming.length === 0);
+      }
+
+      if (incomingEl) {
+        incomingEl.innerHTML = incoming.length === 0
+          ? `<div class="text-gray-500 text-[11px] py-2">Bekleyen arkadaşlık isteği yok.</div>`
+          : incoming.map(reqNick => {
+              const safeNick = escapeHtml(reqNick);
+              const encNick = encodeURIComponent(reqNick);
+              return `
+                <div class="p-2.5 rounded-xl bg-black/60 border border-white/10 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 truncate">
+                    <img src="https://mc-heads.net/avatar/${encNick}/32" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/32'" class="w-7 h-7 rounded-lg border border-white/10" />
+                    <strong class="text-white truncate">${safeNick}</strong>
+                  </div>
+                  <div class="flex gap-1.5 flex-shrink-0">
+                    <button type="button" data-accept="${safeNick}" class="btn-accept-friend px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold cursor-pointer">Onayla</button>
+                    <button type="button" data-reject="${safeNick}" class="btn-reject-friend px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 cursor-pointer">Reddet</button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+      }
+
+      if (gridEl) {
+        gridEl.innerHTML = friends.length === 0
+          ? `<div class="col-span-full text-gray-500 text-[11px] py-4 text-center">Henüz ekli arkadaşın yok. Yukarıdan nick yazarak istek gönderebilirsin.</div>`
+          : friends.map(nick => {
+              const safeNick = escapeHtml(nick);
+              const encNick = encodeURIComponent(nick);
+              return `
+                <div class="p-4 rounded-2xl bg-black/40 border border-white/10 hover:border-[#ff4e98]/40 transition-all flex items-center justify-between gap-3">
+                  <a href="/profile/${encNick}" class="flex items-center gap-3 min-w-0 group">
+                    <img src="https://mc-heads.net/avatar/${encNick}/40" onerror="this.src='https://mc-heads.net/avatar/MHF_Steve/40'" class="w-10 h-10 rounded-xl border border-white/10" />
+                    <strong class="text-white group-hover:text-[#ff4e98] transition-colors truncate">${safeNick}</strong>
+                  </a>
+                  <button type="button" data-remove="${safeNick}" class="btn-remove-friend px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-gray-400 hover:text-rose-300 text-[10px] cursor-pointer" title="Arkadaşlıktan Çıkar">
+                    ✕
+                  </button>
+                </div>
+              `;
+            }).join('');
+      }
+
+      document.querySelectorAll('.btn-accept-friend').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const from = btn.getAttribute('data-accept');
+          if (!from || !currentUser) return;
+          try {
+            const res = await apiFetch('/api/friends/respond', {
+              method: 'POST',
+              body: JSON.stringify({ from, to: currentUser.username, accept: true })
+            }, { json: true });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              showAlert(data.message || `${from} arkadaş listenize eklendi!`, 'success');
+              renderFriendsSystem();
+            } else {
+              showAlert(data.message || 'İstek onaylanamadı.', 'error');
+            }
+          } catch {
+            showAlert('API bağlantı hatası!', 'error');
+          }
+        });
+      });
+
+      document.querySelectorAll('.btn-reject-friend').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const from = btn.getAttribute('data-reject');
+          if (!from || !currentUser) return;
+          try {
+            const res = await apiFetch('/api/friends/respond', {
+              method: 'POST',
+              body: JSON.stringify({ from, to: currentUser.username, accept: false })
+            }, { json: true });
+            if (res.ok) {
+              renderFriendsSystem();
+            } else {
+              const data = await res.json().catch(() => ({}));
+              showAlert(data.message || 'İstek reddedilemedi.', 'error');
+            }
+          } catch {
+            showAlert('API bağlantı hatası!', 'error');
+          }
+        });
+      });
+
+      document.querySelectorAll('.btn-remove-friend').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const target = btn.getAttribute('data-remove');
+          if (!target || !currentUser) return;
+          try {
+            const res = await apiFetch(`/api/friends/${encodeURIComponent(currentUser.username)}/${encodeURIComponent(target)}`, {
+              method: 'DELETE'
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              showAlert(data.message || `${target} arkadaş listesinden çıkarıldı.`, 'success');
+              renderFriendsSystem();
+            } else {
+              showAlert(data.message || 'Arkadaşlıktan çıkarılamadı.', 'error');
+            }
+          } catch {
+            showAlert('API bağlantı hatası!', 'error');
+          }
+        });
+      });
+    };
+
+    document.getElementById('add-friend-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('add-friend-input') as HTMLInputElement;
+      const targetNick = input?.value.trim();
+      if (!targetNick || !currentUser) return;
+
+      if (targetNick.toLowerCase() === currentUser.username.trim().toLowerCase()) {
+        showAlert('Kendine arkadaşlık isteği gönderemezsin!', 'error');
+        return;
+      }
+
+      try {
+        const res = await apiFetch('/api/friends/request', {
+          method: 'POST',
+          body: JSON.stringify({ from: currentUser.username, to: targetNick })
+        }, { json: true });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success !== false) {
+          showAlert(data.message || `${targetNick} oyuncusuna arkadaşlık isteği gönderildi!`, 'success');
+          input.value = '';
+        } else {
+          showAlert(data.message || 'Arkadaşlık isteği gönderilemedi.', 'error');
+        }
+      } catch {
+        showAlert('API bağlantı hatası!', 'error');
+      }
+    });
+
+    document.getElementById('transfer-rd-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const target = (document.getElementById('transfer-target') as HTMLInputElement)?.value.trim();
+      const amount = parseInt((document.getElementById('transfer-amount') as HTMLInputElement)?.value || '0', 10);
+      if (!target || amount <= 0) return;
+
+      if (target.toLowerCase() === currentUser.username.trim().toLowerCase()) {
+        showAlert('Kendine kredi transferi yapamazsın!', 'error');
+        return;
+      }
+
+      try {
+        const res = await apiFetch('/api/wallet/transfer', {
+          method: 'POST',
+          body: JSON.stringify({ from: currentUser.username, to: target, amount })
+        }, { json: true });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          if (data.newBalance !== undefined) {
+            if (meBalance) meBalance.textContent = String(data.newBalance);
+            currentUser.balance = data.newBalance;
+            localStorage.setItem('revolt_user', JSON.stringify(currentUser));
+          }
+          showAlert(data.message || `${target} hesabına ${amount} Kredi gönderildi!`, 'success');
+          (e.target as HTMLFormElement).reset();
+        } else {
+          showAlert(data.message || 'Transfer başarısız.', 'error');
+        }
+      } catch {
+        showAlert('API bağlantı hatası!', 'error');
+      }
+    });
+
+    const updateDiscordUI = (discordId?: string | null, discordTag?: string | null) => {
+      if (discordId && discordTag) {
+        if (dcBadge) {
+          dcBadge.textContent = 'Bağlandı';
+          dcBadge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded border text-emerald-400 border-emerald-500/30 bg-emerald-500/10';
+        }
+        dcUnlinkedBox?.classList.add('hidden');
+        dcLinkedBox?.classList.remove('hidden');
+        if (dcLinkedTag) dcLinkedTag.textContent = `@${discordTag}`;
+        if (dcLinkedId) dcLinkedId.textContent = `Discord ID: ${discordId}`;
+      } else {
+        if (dcBadge) {
+          dcBadge.textContent = 'Bağlı Değil';
+          dcBadge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded border text-amber-400 border-amber-500/30 bg-amber-500/10';
+        }
+        dcLinkedBox?.classList.add('hidden');
+        dcUnlinkedBox?.classList.remove('hidden');
+        if (dcLinkBtn && currentUser) {
+          dcLinkBtn.href = '#';
+          dcLinkBtn.onclick = async (e) => {
+            e.preventDefault();
+            try {
+              const res = await apiFetch('/api/auth/discord/link-init', { method: 'POST' });
+              const data = await res.json().catch(() => ({}));
+              if (res.ok && data.authUrl) {
+                window.location.href = data.authUrl;
+              } else {
+                showAlert(data.message || 'Discord bağlantısı başlatılamadı. Tekrar giriş yapın.', 'error');
+              }
+            } catch {
+              showAlert('API bağlantı hatası!', 'error');
+            }
+          };
+        }
+      }
+    };
+
+    const loadProfileData = () => {
+      if (!currentUser) return;
+
+      apiFetch(`/api/user/profile/${encodeURIComponent(currentUser.username)}`)
+        .then(res => res.ok ? res.json() : null)
+        .then(data => {
+          if (data && currentUser) {
+            if (bioInput && data.bio) bioInput.value = data.bio;
+            if (kitSelect && data.favoriteKit) kitSelect.value = data.favoriteKit;
+            updateFavoriteKitBadges(data.favoriteKit || kitSelect?.value);
+
+            if (titleSelect && data.customTitle) {
+              titleSelect.value = data.customTitle;
+              if (meTitleBadge) meTitleBadge.textContent = data.customTitle;
+            }
+            if (socialYoutube && data.youtube) socialYoutube.value = data.youtube;
+            if (socialTwitch && data.twitch) socialTwitch.value = data.twitch;
+            if (socialTiktok && data.tiktok) socialTiktok.value = data.tiktok;
+
+            let userChanged = false;
+            if (data.role) {
+              if (meRole) meRole.textContent = data.role;
+              if (currentUser.role !== data.role) {
+                currentUser.role = data.role;
+                userChanged = true;
+              }
+            }
+            if (data.balance !== undefined) {
+              if (meBalance) meBalance.textContent = String(data.balance);
+              if (currentUser.balance !== data.balance) {
+                currentUser.balance = data.balance;
+                userChanged = true;
+              }
+            }
+            if (userChanged) {
+              localStorage.setItem('revolt_user', JSON.stringify(currentUser));
+            }
+
+            if (meGgCount) meGgCount.textContent = `🔥 ${data.ggCount ?? 0} GG`;
+            updateDiscordUI(data.discordId, data.discordTag);
+          } else {
+            updateFavoriteKitBadges(kitSelect?.value);
+            updateDiscordUI(null, null);
+          }
+        })
+        .catch(() => {
+          updateFavoriteKitBadges(kitSelect?.value);
+          updateDiscordUI(null, null);
+        });
+    };
+
+    const initMePage = async () => {
+      const fresh = await syncSession(true);
+      if (!fresh) {
+        window.location.href = '/login';
+        return;
+      }
+      currentUser = fresh;
+
+      if (meUsername) meUsername.textContent = currentUser.username;
+      if (meAvatar) meAvatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(currentUser.username)}/128`;
+      if (meRole) meRole.textContent = currentUser.role || 'Oyuncu';
+      if (meBalance && currentUser.balance !== undefined) meBalance.textContent = String(currentUser.balance);
+      if (publicBtn) publicBtn.href = `/profile/${encodeURIComponent(currentUser.username)}`;
+
+      updateFavoriteKitBadges(currentUser.favoriteKit || kitSelect?.value);
+      loadProfileData();
+      renderFriendsSystem();
+
+      const meUrlParams = new URLSearchParams(window.location.search);
+      if (meUrlParams.get('discord_linked') === 'true') {
+        showAlert('Discord hesabınız başarıyla bağlandı!', 'success');
+        window.history.replaceState({}, '', '/profile/me');
+      } else if (meUrlParams.get('error') === 'discord_already_linked') {
+        showAlert('Bu Discord hesabı zaten başka bir üyeye bağlı!', 'error');
+        window.history.replaceState({}, '', '/profile/me');
+      } else if (meUrlParams.get('error') === 'user_not_found') {
+        showAlert('Kullanıcı bulunamadı, lütfen tekrar giriş yapın.', 'error');
+        window.history.replaceState({}, '', '/profile/me');
+      }
+    };
+
+    if (token && currentUser) {
+      initMePage();
+    }
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      if (saveBtn) saveBtn.disabled = true;
+
+      const extraPayload = {
+        bio: bioInput.value,
+        favoriteKit: kitSelect.value,
+        customTitle: titleSelect.value,
+        youtube: socialYoutube.value.trim(),
+        twitch: socialTwitch.value.trim(),
+        tiktok: socialTiktok.value.trim()
+      };
+
+      try {
+        const res = await apiFetch(`/api/user/profile/${encodeURIComponent(currentUser.username)}`, {
+          method: 'PUT',
+          body: JSON.stringify(extraPayload)
+        }, { json: true });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success !== false) {
+          if (meTitleBadge) meTitleBadge.textContent = extraPayload.customTitle;
+          updateFavoriteKitBadges(extraPayload.favoriteKit);
+          showAlert(data.message || 'Profil ve yayıncı bilgileriniz başarıyla kaydedildi!', 'success');
+        } else {
+          showAlert(data.message || 'Profil bilgileri kaydedilemedi.', 'error');
+        }
+      } catch {
+        showAlert('API bağlantı hatası!', 'error');
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    });
+  </script>
+</BaseLayout>
