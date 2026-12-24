@@ -1,5 +1,7 @@
 # ⚔️ MC PvP Platform
 
+🇹🇷 **Türkçe** | 🇬🇧 [English](README.en.md)
+
 **Minecraft PvP, 1v1 Duel ve Hardcore UHC** sunucuları için geliştirilmiş; **ASP.NET Core (.NET 10) Web API**, **Discord.NET Bot** ve **Astro + Tailwind CSS v4 Web Arayüzü** bileşenlerini tek çatıda birleştiren açık kaynaklı, uçtan uca (full-stack) topluluk ve yönetim platformu.
 
 ---
@@ -92,36 +94,10 @@ cd mc-pvp-platform
 
 ### 2. Backend API'yi Yapılandırın ve Başlatın (`api/`)
 
-`api/appsettings.json` dosyasını açın (veya `api/appsettings.Development.json` / ortam değişkenleri kullanın) ve kendi gizli anahtarlarınızı girin:
+`api/appsettings.example.json` dosyasını `api/appsettings.Development.json` olarak kopyalayın (veya `api/appsettings.json` / ortam değişkenlerini kullanın) ve kendi gizli anahtarlarınızı girin:
 
-```json
-{
-  "Jwt": {
-    "Key": "EN_AZ_32_KARAKTERLIK_GUCLU_RASTGELE_BIR_ANAHTAR_YAZIN",
-    "Issuer": "McPvpPlatform.Api",
-    "Audience": "McPvpPlatform.Web"
-  },
-  "Frontend": {
-    "Url": "http://localhost:4321"
-  },
-  "Discord": {
-    "ClientId": "DISCORD_CLIENT_ID",
-    "ClientSecret": "DISCORD_CLIENT_SECRET",
-    "RedirectUri": "http://localhost:5000/api/auth/discord/callback",
-    "SupportWebhookUrl": ""
-  },
-  "Bridge": {
-    "Secret": "MINECRAFT_VE_BOT_ILE_ORTAK_GIZLI_ANAHTAR"
-  },
-  "ServerStatus": {
-    "Address": "play.example.com"
-  }
-}
-```
-
-> **Not:** `Jwt:Key` değeri en az 32 bayt uzunluğunda olmalıdır; aksi halde API güvenlik gereği başlamayı reddeder. Veritabanı (`mcpvp.db`) ilk çalıştırmada EF Core migration'ları ile otomatik oluşturulur.
-
-Ardından API'yi başlatın:
+* `Jwt:Key` değeri en az 32 bayt uzunluğunda olmalıdır; aksi halde API güvenlik gereği başlamayı reddeder.
+* Veritabanı (`mcpvp.db`) ilk çalıştırmada EF Core migration'ları ile otomatik oluşturulur.
 
 ```bash
 cd api
@@ -137,13 +113,14 @@ Yeni bir terminal açın:
 
 ```bash
 cd web
+cp .env.example .env
 npm install
 npm run dev
 ```
 
 Web arayüzü varsayılan olarak `http://localhost:4321` adresinde açılır.
 
-* Farklı bir API adresi kullanacaksanız `.env` dosyanıza `PUBLIC_API_URL` değişkenini ekleyebilirsiniz.
+* Farklı bir API adresi kullanacaksanız `.env` dosyanızdaki `PUBLIC_API_URL` değerini güncelleyebilirsiniz.
 * Canlı (production) derleme için `npm run build` ve ardından `node ./dist/server/entry.mjs` komutunu kullanabilirsiniz.
 * Kendi logonuzu ve kapak görsellerinizi `web/public/assets/images/` klasörüne `logo.png`, `banner-new.png` ve `og-banner.png` adlarıyla yerleştirmeniz yeterlidir.
 
@@ -152,9 +129,7 @@ Web arayüzü varsayılan olarak `http://localhost:4321` adresinde açılır.
 1. **Discord Developer Portal** üzerinden uygulamanızın **Bot** sekmesinde **Server Members Intent** seçeneğini aktif edin.
 2. Botu sunucunuza `bot` ve `applications.commands` kapsamları ile (`Manage Roles`, `Send Messages`, `Embed Links`, `Read Message History` izinleriyle) ekleyin.
 3. Botun Discord rolünü, senkronize edeceği tüm rollerin **üstüne** taşıyın.
-4. `bot/appsettings.json` (veya ortam değişkenleri) içine `Discord:BotToken`, `Discord:GuildId`, `Api:BaseUrl` ve API'dekiyle aynı `Bridge:Secret` değerini girin. Kullanmak istemediğiniz kanalların ID'sini `0` bırakabilirsiniz.
-
-Ardından botu başlatın:
+4. `bot/appsettings.example.json` dosyasını `bot/appsettings.Development.json` olarak kopyalayın (veya ortam değişkenleri kullanın) ve `Discord:BotToken`, `Discord:GuildId`, `Api:BaseUrl` ve API'dekiyle aynı `Bridge:Secret` değerini girin. Kullanmak istemediğiniz kanalların ID'sini `0` bırakabilirsiniz.
 
 ```bash
 cd bot
@@ -193,4 +168,4 @@ Minecraft (Spigot/Paper/Purpur) eklentiniz, `X-Bridge-Secret` başlığıyla aş
 
 ## 📄 Lisans
 
-Bu proje eğitim, portföy ve Minecraft PvP topluluk projeleri için açık kaynaklı olarak paylaşılmıştır. Kendi sunucunuz veya projeniz için özgürce uyarlayabilirsiniz.
+Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır.
