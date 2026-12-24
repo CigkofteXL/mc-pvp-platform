@@ -27,7 +27,7 @@ export interface ShopItem {
   features: string[];
 }
 
-// 1. Kredi / Bakiye Yükleme Paketleri (Örnek Ödeme / E-Pin Linkleri)
+// 1. Kredi / Bakiye Yükleme Paketleri (Ödeme Sağlayıcı + E-Pin)
 const creditPackages: CreditPackage[] = [
   { id: 'rd-50', amount: '50 Kredi', price: '50 ₺', bonus: null, popular: false, shopierUrl: '#shopier-50', itemsatisUrl: '#itemsatis-50' },
   { id: 'rd-100', amount: '100 Kredi', price: '100 ₺', bonus: '+10 Bonus Kredi', popular: false, shopierUrl: '#shopier-100', itemsatisUrl: '#itemsatis-100' },
@@ -176,7 +176,7 @@ const cosmeticItems = shopCatalog.filter((i) => i.category === 'cosmetic');
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ff4e98]/10 border border-[#ff4e98]/30 text-[#ff4e98] text-xs font-mono font-bold uppercase tracking-wider mb-2">
           <span class="material-symbols-outlined text-xs">shopping_bag</span>
-          <span>MC PvP Mağazası</span>
+          <span>MC PvP Network Mağazası</span>
         </div>
         <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight">
           VIP, Kozmetik & <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#ff4e98] to-[#9b27ff]">Hediye Mağazası</span>
@@ -224,7 +224,7 @@ const cosmeticItems = shopCatalog.filter((i) => i.category === 'cosmetic');
             <span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 uppercase">Anında Bakiye</span>
           </div>
           <p class="text-xs font-mono text-gray-400 mt-0.5">
-            Aldığınız E-Pin kodunu veya çekiliş kodunu girerek bakiyenizi anında hesabınıza yükleyin.
+            Satın aldığınız E-Pin kodunu veya çekiliş kodunu girerek bakiyenizi anında hesabınıza yükleyin.
           </p>
         </div>
       </div>
@@ -309,7 +309,7 @@ const cosmeticItems = shopCatalog.filter((i) => i.category === 'cosmetic');
               </a>
 
               <a 
-                href={pkg.itemsatisUrl || '#epin'} 
+                href={pkg.itemsatisUrl || '#'} 
                 class="w-full py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-mono font-bold text-[11px] uppercase tracking-wider text-center transition-all flex items-center justify-center gap-1.5">
                 <span class="material-symbols-outlined text-xs">confirmation_number</span>
                 <span>E-Pin Al</span>
@@ -476,7 +476,7 @@ const cosmeticItems = shopCatalog.filter((i) => i.category === 'cosmetic');
     <div style="background-color: #0c0717 !important;" class="border border-white/5 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400 font-mono">
       <div class="flex items-center gap-3">
         <span class="material-symbols-outlined text-emerald-400 text-xl">verified_user</span>
-        <span>Kredi yüklemeleri 256-Bit SSL ödeme altyapısı ve E-Pin güvencesiyle işlenir.</span>
+        <span>Kredi yüklemeleri 256-Bit SSL ve güvenli E-Pin altyapısıyla işlenir.</span>
       </div>
       <div class="flex items-center gap-3">
         <span class="material-symbols-outlined text-cyan-400 text-xl">bolt</span>
