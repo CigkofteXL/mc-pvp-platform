@@ -1,0 +1,1251 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const prerender = false;
+---
+
+<BaseLayout
+  title="Operasyon, Turnuva & Moderasyon Paneli — MC PvP Platform"
+  selectionClass="selection:bg-emerald-500 selection:text-black"
+  ambientPreset="emerald"
+>
+  <Fragment slot="head">
+    <style is:global>
+      .staff-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+      .staff-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); border-radius: 8px; }
+      .staff-scroll::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.3); border-radius: 8px; }
+    </style>
+  </Fragment>
+
+  <!-- Sağ Üst Bildirim Toast -->
+  <div id="staff-toast" class="fixed top-24 right-6 z-50 hidden px-5 py-3.5 rounded-2xl text-xs font-mono border shadow-2xl backdrop-blur-xl transition-all"></div>
+
+  <div id="panel-loading" class="flex-1 flex flex-col items-center justify-center p-10 z-10">
+    <div class="w-10 h-10 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+    <p class="font-mono text-xs text-gray-400 mt-4">Operasyon yetkisi doğrulanıyor...</p>
+  </div>
+
+  <div id="panel-unauthorized" class="hidden flex-1 flex flex-col items-center justify-center p-10 z-10 text-center">
+    <div class="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4 shadow-xl">
+      <span class="material-symbols-outlined text-3xl">gpp_bad</span>
+    </div>
+    <h2 class="text-2xl font-black text-white">Erişim Reddedildi</h2>
+    <p class="text-xs font-mono text-gray-400 max-w-sm mt-2">
+      Bu panele yalnızca <strong>Gardiyan, Etkinlik Yöneticisi, Moderatör</strong> kadrosu ve Üst Yönetim erişebilir.
+    </p>
+    <a href="/" class="mt-6 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-mono font-bold transition-all">Ana Sayfaya Dön</a>
+  </div>
+
+  <main id="panel-content" class="hidden flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 relative z-10">
+
+    <!-- Departman Geçiş Çubuğu -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6 p-3 rounded-2xl bg-[#0c0717] border border-white/[0.08]">
+      <div class="flex items-center gap-2 text-xs font-mono text-gray-400 px-2">
+        <span class="material-symbols-outlined text-emerald-400 text-base">swap_horiz</span>
+        <span>Yetkili Panelleri:</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a id="bridge-admin-link" href="/panel/admin" class="hidden px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-amber-300 text-xs font-mono font-bold items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-sm">shield_person</span> Admin Panel
+        </a>
+        <a href="/panel/staff" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-mono font-bold flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm">gavel</span> Mod & Etkinlik Paneli
+        </a>
+        <a href="/panel/support" class="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-mono font-bold flex items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-sm text-cyan-400">support_agent</span> Support Panel
+        </a>
+        <a id="bridge-media-link" href="/panel/media" class="hidden px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-red-300 text-xs font-mono font-bold items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-sm">smart_display</span> Media Studio
+        </a>
+      </div>
+    </div>
+
+    <!-- Üst Başlık & Canlı Sayaç -->
+    <div class="rounded-3xl bg-[#0c0717] border border-emerald-500/20 p-6 mb-8 flex flex-col md:flex-row items-center justify-between gap-4 shadow-2xl">
+      <div class="flex items-center gap-4">
+        <img id="staff-avatar" src="https://mc-heads.net/avatar/MHF_Steve/48" alt="Avatar" class="w-14 h-14 rounded-2xl border border-emerald-500/30 bg-black/50" />
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 id="staff-username" class="text-2xl font-black text-white">Moderatör</h1>
+            <span id="staff-role-badge" class="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border">ROL</span>
+          </div>
+          <span class="text-xs font-mono text-gray-400 block mt-1">Operations, Tournament, UHC Host & Moderation Hub</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 font-mono text-xs">
+        <div class="px-4 py-2 rounded-xl bg-black/40 border border-white/5 text-center">
+          <span class="text-[9px] text-gray-500 uppercase block">Kayıtlı Turnuva</span>
+          <strong id="header-tour-count" class="text-pink-400">—</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+
+      <!-- SOL MENÜ -->
+      <aside class="lg:col-span-1 rounded-3xl bg-[#0c0717] border border-white/[0.08] p-3 shadow-xl space-y-1">
+        <button id="nav-punish" data-tab="tab-punishments" class="panel-nav-btn hidden w-full items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-emerald-400">gavel</span>
+          <span>1. Ceza, Ban & Unban</span>
+        </button>
+
+        <button id="nav-chat-control" data-tab="tab-chat-control" class="panel-nav-btn hidden w-full items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-cyan-400">record_voice_over</span>
+          <span>2. Sohbet & Lobi Denetimi</span>
+        </button>
+
+        <button id="nav-tournament" data-tab="tab-tournament" class="panel-nav-btn hidden w-full items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-pink-400">emoji_events</span>
+          <span>3. Turnuva & Braket</span>
+        </button>
+
+        <button id="nav-uhc-host" data-tab="tab-uhc-host" class="panel-nav-btn hidden w-full items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-purple-400">local_fire_department</span>
+          <span>4. UHC Arena Kontrolü</span>
+        </button>
+
+        <button id="nav-tier-testing" data-tab="tab-tier-testing" class="panel-nav-btn hidden w-full items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-mono font-bold transition-all text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer text-left">
+          <span class="material-symbols-outlined text-sm text-yellow-400">military_tech</span>
+          <span>5. TRTier Test Merkezi</span>
+        </button>
+      </aside>
+
+      <!-- SAĞ İÇERİK ALANI -->
+      <section class="lg:col-span-3 space-y-6">
+
+        <!-- SEKME 1: CEZA, BAN & UNBAN (Moderatör & Gardiyan) -->
+        <div id="tab-punishments" class="tab-pane hidden space-y-6">
+
+          <div class="rounded-3xl bg-[#0c0717] border border-emerald-500/20 p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-emerald-400">gavel</span>
+                Oyun İçi Ceza Uygulama (Sunucu Kuyruğu)
+              </h2>
+              <span class="text-[11px] font-mono text-emerald-400">Anlık Köprü Senkronu & Sicil Kaydı</span>
+            </div>
+
+            <div>
+              <span class="text-[10px] font-mono uppercase text-gray-400 block mb-2">Hızlı İhlal Şablonları (Tıkla & Doldur):</span>
+              <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+                <button type="button" data-p-type="ban" data-p-dur="30d" data-p-reason="Hile Kullanımı (Reach / KillAura)" class="punish-preset-btn px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 cursor-pointer">
+                  🚩 Hile / Reach (30g Ban)
+                </button>
+                <button type="button" data-p-type="ban" data-p-dur="14d" data-p-reason="Makro / AutoClicker Tespiti" class="punish-preset-btn px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 cursor-pointer">
+                  🖱️ Makro (14g Ban)
+                </button>
+                <button type="button" data-p-type="ban" data-p-dur="3d" data-p-reason="Solo UHC Teaming (Takım Olma İhlali)" class="punish-preset-btn px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 cursor-pointer">
+                  🤝 Solo Teaming (3g Ban)
+                </button>
+                <button type="button" data-p-type="mute" data-p-dur="2h" data-p-reason="Sohbette Küfür / Hakaret / Toxiclik" class="punish-preset-btn px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 cursor-pointer">
+                  🔇 Küfür / Hakaret (2s Mute)
+                </button>
+                <button type="button" data-p-type="ban" data-p-dur="perm" data-p-reason="Sunucu Reklamı / DDoS Tehdidi" class="punish-preset-btn px-3 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 cursor-pointer">
+                  ⛔ Reklam (Süresiz Ban)
+                </button>
+              </div>
+            </div>
+
+            <form id="staff-punish-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono text-xs">
+              <div>
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Oyuncu Nick</label>
+                <input id="p-target-nick" type="text" required placeholder="Örn: DarkBlade99" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-emerald-400 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">İşlem Türü</label>
+                <select id="p-action-type" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-emerald-400 focus:outline-none">
+                  <option value="ban">Yasaklama (tempban / ban)</option>
+                  <option value="mute">Sohbet Susturma (tempmute)</option>
+                  <option value="kick">Sunucudan At (kick)</option>
+                  <option value="warn">Resmi Uyarı (warn)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Süre (30d, 12h, 30m, perm)</label>
+                <input id="p-duration" type="text" required value="30d" placeholder="Örn: 7d, 2h, perm" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-emerald-400 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Hedef Sunucu</label>
+                <select id="p-target-server" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-emerald-400 focus:outline-none">
+                  <option value="all">Tümü (Duel + UHC)</option>
+                  <option value="duel">Sadece Duel</option>
+                  <option value="uhc">Sadece UHC</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] text-gray-400 uppercase mb-1">Ceza Sebebi</label>
+                <input id="p-reason" type="text" required placeholder="Sebep (Reach, Makro, Küfür vb.)" class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-emerald-400 focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+                <span id="p-cmd-preview" class="text-[11px] text-cyan-400 truncate">Komut: tempban &lt;oyuncu&gt; 30d &lt;sebep&gt;</span>
+                <button type="submit" class="px-6 py-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold cursor-pointer whitespace-nowrap">
+                  Cezayı Kuyruğa Gönder
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 font-mono text-xs">
+            <div class="rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 space-y-4">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2 uppercase">
+                <span class="material-symbols-outlined text-cyan-400 text-base">lock_open</span>
+                Ceza Kaldır (Unban & Unmute)
+              </h3>
+              <form id="staff-pardon-form" class="space-y-3">
+                <input id="pardon-nick" type="text" required placeholder="Affedilecek Oyuncu Nick..." class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="submit" data-pardon="unban" class="pardon-submit-btn py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-bold cursor-pointer">
+                    Ban Kaldır (Unban)
+                  </button>
+                  <button type="submit" data-pardon="unmute" class="pardon-submit-btn py-2.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 font-bold cursor-pointer">
+                    Mute Kaldır (Unmute)
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 space-y-3">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2 uppercase">
+                <span class="material-symbols-outlined text-rose-400 text-base">history</span>
+                Son Gönderilen Cezalar (Bu Oturum)
+              </h3>
+              <div id="punish-history-list" class="space-y-2 max-h-[160px] overflow-y-auto staff-scroll pr-1"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- SEKME 2: SOHBET & LOBİ DENETİMİ (Moderatör & Gardiyan) -->
+        <div id="tab-chat-control" class="tab-pane hidden space-y-6">
+          <div class="rounded-3xl bg-[#0c0717] border border-cyan-500/20 p-6 space-y-6 font-mono text-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
+              <h2 class="text-base font-bold text-white flex items-center gap-2 font-sans">
+                <span class="material-symbols-outlined text-cyan-400">record_voice_over</span>
+                Canlı Sohbet Kontrolü & Sunucu Duyurusu (Broadcast)
+              </h2>
+              <select id="chat-target-server" class="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white focus:border-cyan-400 focus:outline-none">
+                <option value="all">Hedef: Tümü (Duel + UHC)</option>
+                <option value="duel">Hedef: Sadece Duel</option>
+                <option value="uhc">Hedef: Sadece UHC</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <button type="button" data-chat-cmd="chat clear" class="chat-ctrl-btn p-3.5 rounded-2xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 font-bold cursor-pointer">
+                🧹 Sohbeti Temizle
+              </button>
+              <button type="button" data-chat-cmd="chat slow 3" class="chat-ctrl-btn p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-bold cursor-pointer">
+                🐢 Yavaş Mod (3sn)
+              </button>
+              <button type="button" data-chat-cmd="chat slow 0" class="chat-ctrl-btn p-3.5 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-bold cursor-pointer">
+                ⚡ Yavaş Modu Kapat
+              </button>
+              <button type="button" data-chat-cmd="chat toggle" class="chat-ctrl-btn p-3.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 font-bold cursor-pointer">
+                🔒 Sohbeti Kapat/Aç
+              </button>
+            </div>
+
+            <form id="staff-broadcast-form" class="space-y-2 pt-2 border-t border-white/5">
+              <label class="block text-[10px] text-gray-400 uppercase">Seçili Sunucuya Anlık Duyuru Geç (/broadcast)</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="broadcast-msg-input" type="text" required placeholder="Örn: Solo UHC 5 dakika içinde başlıyor! Hemen katılın." class="flex-1 bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-cyan-400 focus:outline-none" />
+                <button type="submit" class="px-5 py-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold cursor-pointer whitespace-nowrap">
+                  Duyuru Geç
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- SEKME 3: TURNUVA BRAKET, DÜZENLEME, SİLME & DQ (Etkinlik Yöneticisi & Gardiyan) -->
+        <div id="tab-tournament" class="tab-pane hidden space-y-6">
+
+          <div class="rounded-3xl bg-[#0c0717] border border-pink-500/20 p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
+              <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                  <span class="material-symbols-outlined text-pink-400">emoji_events</span>
+                  Turnuva Maç Skorları, Düzenleme & Diskalifiye (DQ)
+                </h2>
+                <p class="text-xs font-mono text-gray-400 mt-0.5">Skoru kaydettiğinizde kazanan takım <code>/tournaments</code> ağacında otomatik bir üst tura yükselir.</p>
+              </div>
+              <a href="/tournaments" class="text-xs font-mono text-pink-400 hover:underline font-bold whitespace-nowrap">Braketi Gör &rarr;</a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 font-mono text-xs">
+              <select id="staff-tour-select" class="sm:col-span-5 bg-black/60 border border-white/15 rounded-xl p-3 text-white focus:border-pink-400 focus:outline-none">
+                <option value="">Turnuvalar yükleniyor...</option>
+              </select>
+              <select id="staff-tour-status" class="sm:col-span-3 bg-black/60 border border-white/15 rounded-xl p-3 text-white focus:border-pink-400 focus:outline-none">
+                <option value="Kayıtlar Açık">Kayıtlar Açık</option>
+                <option value="Devam Ediyor">Devam Ediyor</option>
+                <option value="Tamamlandı">Tamamlandı</option>
+              </select>
+              <button id="btn-reset-bracket" type="button" class="sm:col-span-2 py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold cursor-pointer">
+                Sıfırla
+              </button>
+              <button id="btn-delete-tournament" type="button" class="sm:col-span-2 py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold cursor-pointer">
+                Turnuvayı Sil
+              </button>
+            </div>
+
+            <!-- Seçili Turnuva Hızlı Düzenleme & Katılımcı DQ -->
+            <div id="staff-tour-manage-box" class="hidden p-4 rounded-2xl bg-black/40 border border-white/10 space-y-4 font-mono text-xs">
+              <form id="staff-tour-edit-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <input id="edit-tour-title" type="text" required placeholder="Başlık" class="sm:col-span-2 bg-black/60 border border-white/10 rounded-xl p-2.5 text-white" />
+                <input id="edit-tour-prize" type="text" required placeholder="Ödül" class="bg-black/60 border border-white/10 rounded-xl p-2.5 text-white" />
+                <input id="edit-tour-date" type="text" required placeholder="Tarih / Saat" class="bg-black/60 border border-white/10 rounded-xl p-2.5 text-white" />
+                <input id="edit-tour-desc" type="text" placeholder="Açıklama" class="sm:col-span-3 bg-black/60 border border-white/10 rounded-xl p-2.5 text-white" />
+                <button type="submit" class="py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 font-bold cursor-pointer">
+                  Bilgileri Güncelle
+                </button>
+              </form>
+
+              <div class="pt-3 border-t border-white/5 space-y-2">
+                <span class="text-[10px] text-gray-400 uppercase block">Kayıtlı Takımlar — Diskalifiye (DQ) / Kadrodan Çıkar:</span>
+                <div id="staff-tour-participants-list" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+
+            <div id="staff-bracket-matches" class="space-y-4 font-mono text-xs">
+              <div class="text-gray-500 py-6 text-center">Turnuva seçildiğinde maçlar burada listelenir.</div>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-[#0c0717] border border-white/[0.08] p-6 space-y-4">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2 font-mono uppercase">
+              <span class="material-symbols-outlined text-purple-400 text-base">add_circle</span>
+              Yeni Etkinlik / Turnuva Başlat (1v1 / 2v2 / 3v3 / 4v4)
+            </h3>
+            <form id="staff-quick-tour-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 font-mono text-xs">
+              <input id="st-tour-title" type="text" required placeholder="Turnuva Adı (Örn: Gece 2v2 Scrim)" class="sm:col-span-2 bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+              <select id="st-tour-mode" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                <option value="1" data-label="1v1 Solo">1v1 Solo</option>
+                <option value="2" data-label="2v2 Duo" selected>2v2 Duo</option>
+                <option value="3" data-label="3v3 Trio">3v3 Trio</option>
+                <option value="4" data-label="4v4 Squad">4v4 Squad</option>
+              </select>
+              <select id="st-tour-size" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                <option value="8">8 Slot</option>
+                <option value="16" selected>16 Slot</option>
+                <option value="32">32 Slot</option>
+              </select>
+              <input id="st-tour-prize" type="text" required placeholder="Ödül (Örn: 500 Kredi + VIP)" class="sm:col-span-2 bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+              <input id="st-tour-date" type="text" required placeholder="Saat (Örn: Bu Akşam • 21:30)" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+              <button type="submit" class="py-3 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-500/40 text-pink-300 font-bold cursor-pointer">
+                Turnuvayı Aç
+              </button>
+            </form>
+          </div>
+
+        </div>
+
+        <!-- SEKME 4: UHC ARENA KONTROLÜ -->
+        <div id="tab-uhc-host" class="tab-pane hidden space-y-6">
+          <div class="rounded-3xl bg-[#0c0717] border border-purple-500/20 p-6 space-y-6 font-mono text-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2 font-sans">
+                  <span class="material-symbols-outlined text-purple-400">local_fire_department</span>
+                  UHC Sunucu Kontrol Paneli (Host)
+                </h2>
+                <p class="text-gray-400 mt-1">Buradaki tüm komutlar doğrudan <strong>UHC</strong> sunucusu kuyruğuna gönderilir.</p>
+              </div>
+              <span class="text-[10px] px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-300 border border-purple-500/30 font-bold">
+                Hedef: server=uhc
+              </span>
+            </div>
+
+            <div>
+              <span class="block text-[10px] text-gray-400 uppercase mb-2.5">Harita Pregen & Maç Başlatma</span>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button type="button" data-uhc-cmd="pregen new" class="uhc-quick-btn p-4 rounded-2xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 font-bold flex items-center justify-center gap-2 cursor-pointer transition-all">
+                  <span class="material-symbols-outlined text-base">public</span>
+                  <span>Pregen Başlat (pregen new)</span>
+                </button>
+                <button type="button" data-uhc-cmd="pregen stop" class="uhc-quick-btn p-4 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 font-bold flex items-center justify-center gap-2 cursor-pointer transition-all">
+                  <span class="material-symbols-outlined text-base">stop_circle</span>
+                  <span>Pregen Durdur (pregen stop)</span>
+                </button>
+                <button type="button" data-uhc-cmd="start" class="uhc-quick-btn p-4 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold flex items-center justify-center gap-2 cursor-pointer transition-all">
+                  <span class="material-symbols-outlined text-base">play_circle</span>
+                  <span>Maçı Başlat (start)</span>
+                </button>
+              </div>
+            </div>
+
+            <form id="uhc-setslots-form" class="pt-4 border-t border-white/5 space-y-2">
+              <label class="block text-[10px] text-gray-400 uppercase">UHC Maksimum Oyuncu Slotu Ayarla (setslots &lt;sayı&gt;)</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="uhc-slots-input" type="number" min="2" max="200" value="60" required placeholder="Örn: 60" class="sm:w-44 bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-purple-400 focus:outline-none" />
+                <button type="submit" class="px-5 py-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold cursor-pointer">
+                  Slot Sayısını Uygula
+                </button>
+              </div>
+            </form>
+
+            <form id="uhc-announce-form" class="pt-4 border-t border-white/5 space-y-2">
+              <label class="block text-[10px] text-gray-400 uppercase">UHC Sunucu Duyurusu Geç (announce &lt;metin&gt;)</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="uhc-announce-input" type="text" required placeholder="Örn: Solo UHC 5 dakika içinde başlıyor, hazırlanın!" class="flex-1 bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:border-purple-400 focus:outline-none" />
+                <button type="submit" class="px-5 py-3 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 font-bold cursor-pointer whitespace-nowrap">
+                  UHC Duyuru Gönder
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- SEKME 5: TRTIER TEST MERKEZİ -->
+        <div id="tab-tier-testing" class="tab-pane hidden space-y-6">
+          <div class="rounded-3xl bg-[#0c0717] border border-yellow-500/20 p-6 space-y-5 font-mono text-xs">
+            <div class="border-b border-white/5 pb-3">
+              <h2 class="text-base font-bold text-white flex items-center gap-2 font-sans">
+                <span class="material-symbols-outlined text-yellow-400">military_tech</span>
+                TRTier Test Sınav Sonucu İşleme Merkezi
+              </h2>
+              <p class="text-gray-400 mt-1">Arenada test ettiğiniz oyuncunun yeni kit derecesini kaydedin; sıralama ve profil sayfası anında güncellenir.</p>
+            </div>
+
+            <form id="staff-tier-assign-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <input id="tier-student-nick" type="text" required placeholder="Test Edilen Oyuncu Nick" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white" />
+              <select id="tier-kit-mode" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                <option value="uhc">Build UHC</option>
+                <option value="pot">PotPvP (NoDebuff)</option>
+                <option value="nethpot">NethPot</option>
+                <option value="sword">Sword</option>
+                <option value="axe">Axe</option>
+                <option value="crystal">Crystal</option>
+                <option value="mace">Mace</option>
+                <option value="smp">SMP</option>
+              </select>
+              <select id="tier-grade" class="bg-black/50 border border-white/10 rounded-xl p-3 text-white">
+                <option value="HT1">HT1</option>
+                <option value="LT1">LT1</option>
+                <option value="HT2">HT2</option>
+                <option value="LT2">LT2</option>
+                <option value="HT3" selected>HT3</option>
+                <option value="LT3">LT3</option>
+                <option value="HT4">HT4</option>
+                <option value="LT4">LT4</option>
+                <option value="HT5">HT5</option>
+                <option value="LT5">LT5</option>
+              </select>
+              <button type="submit" class="py-3 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-500/40 text-yellow-300 font-bold cursor-pointer">
+                Dereceyi Onayla
+              </button>
+            </form>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    import { apiFetch, escapeHtml, getToken, syncSession } from '../../lib/api';
+
+    const allTabs = [
+      'tab-punishments', 'tab-chat-control',
+      'tab-tournament', 'tab-uhc-host', 'tab-tier-testing'
+    ];
+
+    const modPermissions: Record<string, { label: string; badge: string; tabs: string[]; isAdmin: boolean }> = {
+      'kurucu': { label: 'Kurucu', badge: 'text-amber-300 border-amber-500/40 bg-amber-500/10', tabs: allTabs, isAdmin: true },
+      'koordinatör': { label: 'Koordinatör', badge: 'text-purple-300 border-purple-500/40 bg-purple-500/10', tabs: allTabs, isAdmin: true },
+      'koordinator': { label: 'Koordinatör', badge: 'text-purple-300 border-purple-500/40 bg-purple-500/10', tabs: allTabs, isAdmin: true },
+      'yönetici': { label: 'Yönetici', badge: 'text-rose-300 border-rose-500/40 bg-rose-500/10', tabs: allTabs, isAdmin: true },
+      'yonetici': { label: 'Yönetici', badge: 'text-rose-300 border-rose-500/40 bg-rose-500/10', tabs: allTabs, isAdmin: true },
+      'gardiyan': { label: 'Gardiyan', badge: 'text-indigo-300 border-indigo-500/40 bg-indigo-500/10', tabs: allTabs, isAdmin: false },
+      'etkinlik yöneticisi': {
+        label: 'Etkinlik Yöneticisi',
+        badge: 'text-pink-300 border-pink-500/40 bg-pink-500/10',
+        tabs: ['tab-tournament', 'tab-uhc-host', 'tab-tier-testing'],
+        isAdmin: false
+      },
+      'etkinlik yoneticisi': {
+        label: 'Etkinlik Yöneticisi',
+        badge: 'text-pink-300 border-pink-500/40 bg-pink-500/10',
+        tabs: ['tab-tournament', 'tab-uhc-host', 'tab-tier-testing'],
+        isAdmin: false
+      },
+      'moderatör': {
+        label: 'Moderatör',
+        badge: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
+        tabs: ['tab-punishments', 'tab-chat-control'],
+        isAdmin: false
+      },
+      'moderator': {
+        label: 'Moderatör',
+        badge: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
+        tabs: ['tab-punishments', 'tab-chat-control'],
+        isAdmin: false
+      }
+    };
+
+    const loadingEl = document.getElementById('panel-loading');
+    const unauthorizedEl = document.getElementById('panel-unauthorized');
+    const contentEl = document.getElementById('panel-content');
+    const toastEl = document.getElementById('staff-toast');
+
+    let currentStaff: { username: string; role: string } = { username: 'Staff', role: 'Moderatör' };
+
+    const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.className = type === 'success'
+        ? 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 shadow-2xl backdrop-blur-xl'
+        : 'fixed top-24 right-6 z-50 block px-5 py-3.5 rounded-2xl text-xs font-mono border border-rose-500/40 bg-rose-500/10 text-rose-300 shadow-2xl backdrop-blur-xl';
+      setTimeout(() => { toastEl.className = 'hidden'; }, 4000);
+    };
+
+    const pushBridgeCommand = async (cmdText: string, server = 'all'): Promise<boolean> => {
+      try {
+        const res = await apiFetch('/api/internal/commands', {
+          method: 'POST',
+          body: JSON.stringify({ command: cmdText, server, issuedBy: currentStaff.username })
+        }, { json: true });
+        if (res.status === 401 || res.status === 403) {
+          showToast('Yetki veya oturum hatası! Tekrar giriş yapın.', 'error');
+          return false;
+        }
+        return res.ok;
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+        return false;
+      }
+    };
+
+    const navButtons = document.querySelectorAll('.panel-nav-btn');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        if (!target) return;
+        navButtons.forEach(b => { b.classList.remove('bg-white/10', 'text-white'); b.classList.add('text-gray-400'); });
+        btn.classList.add('bg-white/10', 'text-white');
+        btn.classList.remove('text-gray-400');
+        tabPanes.forEach(p => p.classList.add('hidden'));
+        document.getElementById(target)?.classList.remove('hidden');
+      });
+    });
+
+    // 1. CEZA, BAN & UNBAN İŞLEMLERİ
+    const pTarget = document.getElementById('p-target-nick') as HTMLInputElement;
+    const pType = document.getElementById('p-action-type') as HTMLSelectElement;
+    const pDur = document.getElementById('p-duration') as HTMLInputElement;
+    const pServer = document.getElementById('p-target-server') as HTMLSelectElement;
+    const pReason = document.getElementById('p-reason') as HTMLInputElement;
+    const pPreview = document.getElementById('p-cmd-preview');
+
+    const updatePunishPreview = () => {
+      const nick = pTarget?.value.trim() || '<oyuncu>';
+      const action = pType?.value || 'ban';
+      const dur = pDur?.value.trim() || '30d';
+      const reason = pReason?.value.trim() || 'Kural İhlali';
+      let cmd = `${action} ${nick} ${reason}`;
+      if (action === 'ban' || action === 'mute') {
+        cmd = dur.toLowerCase() === 'perm'
+          ? `${action} ${nick} ${reason}`
+          : `temp${action} ${nick} ${dur} ${reason}`;
+      }
+      if (pPreview) pPreview.textContent = `Komut: ${cmd}`;
+      return cmd;
+    };
+
+    [pTarget, pType, pDur, pReason].forEach(el => el?.addEventListener('input', updatePunishPreview));
+
+    document.querySelectorAll('.punish-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (pType) pType.value = btn.getAttribute('data-p-type') || 'ban';
+        if (pDur) pDur.value = btn.getAttribute('data-p-dur') || '30d';
+        if (pReason) pReason.value = btn.getAttribute('data-p-reason') || '';
+        updatePunishPreview();
+      });
+    });
+
+    const getPunishHistory = (): any[] => {
+      const saved = localStorage.getItem('revolt_punish_history');
+      if (saved) { try { return JSON.parse(saved); } catch {} }
+      return [];
+    };
+
+    const renderPunishHistory = () => {
+      const box = document.getElementById('punish-history-list');
+      if (!box) return;
+      const list = getPunishHistory();
+      if (list.length === 0) {
+        box.innerHTML = `<div class="text-gray-500 text-[11px] py-2">Bu oturumda henüz ceza kaydı yok.</div>`;
+        return;
+      }
+      box.innerHTML = list.map(h => `
+        <div class="p-2.5 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between gap-2">
+          <div class="truncate">
+            <span class="text-emerald-400 font-bold">[${escapeHtml(h.type)}]</span>
+            <strong class="text-white ml-1">${escapeHtml(h.target)}</strong>
+            <span class="text-gray-400 block text-[10px] truncate">${escapeHtml(h.reason)} (${escapeHtml(h.staff)})</span>
+          </div>
+          <span class="text-[10px] text-gray-500 flex-shrink-0">${escapeHtml(h.time)}</span>
+        </div>
+      `).join('');
+    };
+
+    document.getElementById('staff-punish-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const cmd = updatePunishPreview();
+      const nick = pTarget.value.trim();
+      const srv = pServer?.value || 'all';
+
+      const ok = await pushBridgeCommand(cmd, srv);
+      if (!ok) return;
+
+      const hist = getPunishHistory();
+      hist.unshift({
+        target: nick,
+        type: `${pType.value.toUpperCase()} (${pDur.value})`,
+        reason: pReason.value.trim(),
+        staff: currentStaff.username,
+        time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+      });
+      localStorage.setItem('revolt_punish_history', JSON.stringify(hist.slice(0, 25)));
+      renderPunishHistory();
+      showToast(`[${srv.toUpperCase()}] ${nick} için ceza emri kuyruğa gönderildi!`);
+      pTarget.value = '';
+    });
+
+    document.querySelectorAll('.pardon-submit-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const nickInput = document.getElementById('pardon-nick') as HTMLInputElement;
+        const nick = nickInput?.value.trim();
+        if (!nick) return;
+        const mode = btn.getAttribute('data-pardon') || 'unban';
+        const ok = await pushBridgeCommand(`${mode} ${nick}`, 'all');
+        if (ok) {
+          showToast(`${nick} oyuncusunun ${mode.toUpperCase()} işlemi kuyruğa gönderildi!`);
+          nickInput.value = '';
+        }
+      });
+    });
+
+    // 2. SOHBET DENETİMİ & BROADCAST
+    const chatServerSelect = document.getElementById('chat-target-server') as HTMLSelectElement;
+
+    document.querySelectorAll('.chat-ctrl-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const cmd = btn.getAttribute('data-chat-cmd');
+        const srv = chatServerSelect?.value || 'all';
+        if (cmd && await pushBridgeCommand(cmd, srv)) {
+          showToast(`[${srv.toUpperCase()}] Sohbet komutu gönderildi: ${cmd}`);
+        }
+      });
+    });
+
+    document.getElementById('staff-broadcast-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('broadcast-msg-input') as HTMLInputElement;
+      const srv = chatServerSelect?.value || 'all';
+      if (input?.value.trim()) {
+        if (await pushBridgeCommand(`broadcast &d[DUYURU] &f${input.value.trim()}`, srv)) {
+          showToast(`[${srv.toUpperCase()}] Oyun içi duyuru kuyruğa gönderildi!`);
+          input.value = '';
+        }
+      }
+    });
+
+    // 3. TURNUVA MAÇ SKORU, DÜZENLEME, SİLME & DQ
+    interface StaffParticipant {
+      name: string;
+      members: string[];
+      score?: number | string;
+      isWinner?: boolean;
+      isBye?: boolean;
+    }
+
+    interface StaffMatchSlot {
+      id: string;
+      t1: StaffParticipant | null;
+      t2: StaffParticipant | null;
+    }
+
+    interface StaffBracketTree {
+      left: StaffMatchSlot[][];
+      right: StaffMatchSlot[][];
+      grandFinal: StaffMatchSlot;
+    }
+
+    interface StaffTournament {
+      id: string;
+      title: string;
+      description: string;
+      prizePool: string;
+      date: string;
+      modeLabel: string;
+      bracketSize: number;
+      status: string;
+      participants: StaffParticipant[];
+      customRounds?: StaffBracketTree | null;
+    }
+
+    let staffTournaments: StaffTournament[] = [];
+    let selectedStaffTour: StaffTournament | null = null;
+
+    function buildInitialStaffBracket(t: StaffTournament): StaffBracketTree {
+      if (t.customRounds) return JSON.parse(JSON.stringify(t.customRounds));
+
+      const validSizes = [4, 8, 16, 32];
+      const B = validSizes.includes(t.bracketSize) ? t.bracketSize : 16;
+      const teams = [...(t.participants || [])];
+      const N = teams.length;
+      const totalR1Matches = B / 2;
+      const matchesWithTwoTeams = Math.max(0, N - totalR1Matches);
+      const r1Matches: StaffMatchSlot[] = [];
+
+      let teamIdx = 0;
+      for (let m = 0; m < totalR1Matches; m++) {
+        const sidePrefix = m < totalR1Matches / 2 ? 'L' : 'R';
+        const matchNum = (m % (totalR1Matches / 2)) + 1;
+
+        if (m < matchesWithTwoTeams) {
+          r1Matches.push({
+            id: `${sidePrefix}-R1-${matchNum}`,
+            t1: teams[teamIdx++] ? { ...teams[teamIdx - 1], score: '-', isWinner: false } : null,
+            t2: teams[teamIdx++] ? { ...teams[teamIdx - 1], score: '-', isWinner: false } : null
+          });
+        } else if (teamIdx < N) {
+          const lucky = { ...teams[teamIdx++], score: 'W', isWinner: true };
+          r1Matches.push({
+            id: `${sidePrefix}-R1-${matchNum}`,
+            t1: lucky,
+            t2: { name: 'BAY GEÇTİ', members: [], isBye: true }
+          });
+        } else {
+          r1Matches.push({
+            id: `${sidePrefix}-R1-${matchNum}`,
+            t1: { name: 'Bekleniyor...', members: [] },
+            t2: { name: 'Bekleniyor...', members: [] }
+          });
+        }
+      }
+
+      const half = totalR1Matches / 2;
+      const generateNext = (firstRound: StaffMatchSlot[], side: 'L' | 'R'): StaffMatchSlot[][] => {
+        const rounds: StaffMatchSlot[][] = [firstRound];
+        let current = firstRound;
+        let roundIndex = 2;
+        while (current.length > 1) {
+          const nextRound: StaffMatchSlot[] = [];
+          for (let i = 0; i < current.length; i += 2) {
+            const m1 = current[i];
+            const m2 = current[i + 1];
+            const w1 = m1?.t1?.isWinner ? { ...m1.t1, score: '-', isWinner: false }
+                     : m1?.t2?.isWinner ? { ...m1.t2, score: '-', isWinner: false }
+                     : { name: 'Galip Bekleniyor', members: [] };
+            const w2 = m2?.t1?.isWinner ? { ...m2.t1, score: '-', isWinner: false }
+                     : m2?.t2?.isWinner ? { ...m2.t2, score: '-', isWinner: false }
+                     : { name: 'Galip Bekleniyor', members: [] };
+            nextRound.push({ id: `${side}-R${roundIndex}-${nextRound.length + 1}`, t1: w1, t2: w2 });
+          }
+          rounds.push(nextRound);
+          current = nextRound;
+          roundIndex++;
+        }
+        return rounds;
+      };
+
+      const left = generateNext(r1Matches.slice(0, half), 'L');
+      const right = generateNext(r1Matches.slice(half), 'R');
+      const lf = left[left.length - 1][0];
+      const rf = right[right.length - 1][0];
+
+      return {
+        left,
+        right,
+        grandFinal: {
+          id: 'GRAND-FINAL',
+          t1: lf?.t1?.isWinner ? { ...lf.t1, score: '-', isWinner: false } : lf?.t2?.isWinner ? { ...lf.t2, score: '-', isWinner: false } : { name: 'Sol Kanat Şampiyonu', members: [], score: '-' },
+          t2: rf?.t1?.isWinner ? { ...rf.t1, score: '-', isWinner: false } : rf?.t2?.isWinner ? { ...rf.t2, score: '-', isWinner: false } : { name: 'Sağ Kanat Şampiyonu', members: [], score: '-' }
+        }
+      };
+    }
+
+    const isPlaceholderTeam = (p: StaffParticipant | null) => {
+      if (!p || p.isBye) return true;
+      const n = (p.name || '').trim();
+      return !n || n === 'Bekleniyor...' || n === 'Galip Bekleniyor' || n === 'Sol Kanat Şampiyonu' || n === 'Sağ Kanat Şampiyonu';
+    };
+
+    const syncTourManageBox = () => {
+      const manageBox = document.getElementById('staff-tour-manage-box');
+      const partsList = document.getElementById('staff-tour-participants-list');
+      if (!manageBox || !partsList) return;
+
+      if (!selectedStaffTour) {
+        manageBox.classList.add('hidden');
+        return;
+      }
+
+      manageBox.classList.remove('hidden');
+      (document.getElementById('edit-tour-title') as HTMLInputElement).value = selectedStaffTour.title || '';
+      (document.getElementById('edit-tour-prize') as HTMLInputElement).value = selectedStaffTour.prizePool || '';
+      (document.getElementById('edit-tour-date') as HTMLInputElement).value = selectedStaffTour.date || '';
+      (document.getElementById('edit-tour-desc') as HTMLInputElement).value = selectedStaffTour.description || '';
+
+      const participants = selectedStaffTour.participants || [];
+      if (participants.length === 0) {
+        partsList.innerHTML = `<span class="text-gray-500 text-[11px]">Henüz kayıtlı takım yok.</span>`;
+        return;
+      }
+
+      partsList.innerHTML = participants.map(p => `
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/60 border border-white/10">
+          <strong class="text-white">${escapeHtml(p.name)}</strong>
+          ${p.members?.length ? `<span class="text-[10px] text-gray-400">(${escapeHtml(p.members.join(', '))})</span>` : ''}
+          <button type="button" data-dq-team="${escapeHtml(p.name)}" class="btn-dq-team px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-500/35 text-[9px] font-bold cursor-pointer" title="Takımı Diskalifiye Et">
+            DQ
+          </button>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.btn-dq-team').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const teamName = btn.getAttribute('data-dq-team');
+          if (!teamName || !selectedStaffTour) return;
+          if (!confirm(`"${teamName}" takımını diskalifiye edip turnuvadan çıkarmak istediğinize emin misiniz?`)) return;
+
+          try {
+            const res = await apiFetch(
+              `/api/tournaments/${encodeURIComponent(selectedStaffTour.id)}/participants/${encodeURIComponent(teamName)}`,
+              { method: 'DELETE' }
+            );
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              showToast(data.message || `${teamName} diskalifiye edildi!`);
+              await loadStaffTournaments(selectedStaffTour.id);
+            } else {
+              showToast(data.message || 'Diskalifiye işlemi başarısız.', 'error');
+            }
+          } catch {
+            showToast('API bağlantı hatası!', 'error');
+          }
+        });
+      });
+    };
+
+    const loadStaffTournaments = async (keepSelectedId?: string) => {
+      const sel = document.getElementById('staff-tour-select') as HTMLSelectElement;
+      const headerCount = document.getElementById('header-tour-count');
+      if (!sel) return;
+      try {
+        const res = await apiFetch('/api/tournaments');
+        if (!res.ok) throw new Error();
+        staffTournaments = await res.json();
+      } catch {
+        staffTournaments = [];
+      }
+
+      if (headerCount) headerCount.textContent = `${staffTournaments.length} Turnuva`;
+
+      if (staffTournaments.length === 0) {
+        sel.innerHTML = `<option value="">Aktif turnuva bulunamadı</option>`;
+        selectedStaffTour = null;
+        syncTourManageBox();
+        const box = document.getElementById('staff-bracket-matches');
+        if (box) box.innerHTML = `<div class="text-gray-500 py-6 text-center">Henüz oluşturulmuş turnuva yok.</div>`;
+        return;
+      }
+
+      sel.innerHTML = staffTournaments.map(t =>
+        `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title)} (${escapeHtml(t.modeLabel)} • ${t.participants.length}/${t.bracketSize})</option>`
+      ).join('');
+
+      const targetId = keepSelectedId && staffTournaments.some(x => x.id === keepSelectedId)
+        ? keepSelectedId
+        : staffTournaments[0].id;
+      sel.value = targetId;
+      selectedStaffTour = staffTournaments.find(x => x.id === targetId) || null;
+      syncTourManageBox();
+      renderBracketMatches();
+    };
+
+    const saveStaffBracketToApi = async (tree: StaffBracketTree, newStatus: string) => {
+      if (!selectedStaffTour) return;
+      try {
+        const res = await apiFetch(`/api/tournaments/${encodeURIComponent(selectedStaffTour.id)}/bracket`, {
+          method: 'PUT',
+          body: JSON.stringify({ status: newStatus, customRounds: tree })
+        }, { json: true });
+        if (res.ok) {
+          selectedStaffTour.customRounds = tree;
+          selectedStaffTour.status = newStatus;
+          const statusSel = document.getElementById('staff-tour-status') as HTMLSelectElement;
+          if (statusSel) statusSel.value = newStatus;
+          renderBracketMatches();
+          showToast('Skor kaydedildi ve kazanan bir üst tura atlatıldı!');
+        } else {
+          showToast('Braket kaydedilemedi (Yetki/API hatası)!', 'error');
+        }
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    };
+
+    const renderBracketMatches = () => {
+      const box = document.getElementById('staff-bracket-matches');
+      const statusSel = document.getElementById('staff-tour-status') as HTMLSelectElement;
+      if (!box || !selectedStaffTour) return;
+
+      if (statusSel) statusSel.value = selectedStaffTour.status || 'Kayıtlar Açık';
+      const tree = buildInitialStaffBracket(selectedStaffTour);
+
+      const renderMatchRow = (m: StaffMatchSlot, side: 'L' | 'R' | 'F', rIdx: number, mIdx: number, title: string) => {
+        const ready = !isPlaceholderTeam(m.t1) && !isPlaceholderTeam(m.t2);
+        const s1Val = typeof m.t1?.score === 'number' ? m.t1.score : 0;
+        const s2Val = typeof m.t2?.score === 'number' ? m.t2.score : 0;
+        const isByeMatch = Boolean(m.t2?.isBye);
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-black/40 border ${ready ? 'border-white/10' : 'border-white/5 opacity-60'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="text-[10px] text-purple-300 font-bold uppercase block">${escapeHtml(title)}</span>
+              <div class="text-xs mt-0.5 flex flex-wrap items-center gap-1.5">
+                <strong class="${m.t1?.isWinner ? 'text-emerald-400' : 'text-white'}">${escapeHtml(m.t1?.name || 'Bekleniyor')}</strong>
+                <span class="text-gray-500">vs</span>
+                <strong class="${m.t2?.isWinner ? 'text-emerald-400' : 'text-white'}">${escapeHtml(m.t2?.name || 'Bekleniyor')}</strong>
+              </div>
+            </div>
+            ${isByeMatch ? `
+              <span class="text-[10px] px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">BAY GEÇTİ (Üst Turda)</span>
+            ` : ready ? `
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <input id="sc1-${side}-${rIdx}-${mIdx}" type="number" min="0" value="${s1Val}" class="w-12 bg-white/5 border border-white/15 rounded-lg p-1.5 text-center text-white" />
+                <span class="text-gray-400">:</span>
+                <input id="sc2-${side}-${rIdx}-${mIdx}" type="number" min="0" value="${s2Val}" class="w-12 bg-white/5 border border-white/15 rounded-lg p-1.5 text-center text-white" />
+                <button type="button" data-side="${side}" data-r="${rIdx}" data-m="${mIdx}" class="btn-save-match-score px-3.5 py-1.5 rounded-lg bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border border-pink-500/40 font-bold cursor-pointer whitespace-nowrap">
+                  Kaydet & Tur Atlat
+                </button>
+              </div>
+            ` : `
+              <span class="text-[10px] text-gray-500">Rakip Bekleniyor</span>
+            `}
+          </div>
+        `;
+      };
+
+      const sections: string[] = [];
+
+      tree.left.forEach((round, rIdx) => {
+        const rows = round.map((m, mIdx) => renderMatchRow(m, 'L', rIdx, mIdx, `Sol Kanat • ${rIdx + 1}. Tur • Maç #${mIdx + 1}`)).join('');
+        sections.push(`<div class="space-y-2"><div class="text-[11px] font-bold text-purple-400 uppercase tracking-wider pt-2">Sol Kanat — ${rIdx + 1}. Tur</div>${rows}</div>`);
+      });
+
+      tree.right.forEach((round, rIdx) => {
+        const rows = round.map((m, mIdx) => renderMatchRow(m, 'R', rIdx, mIdx, `Sağ Kanat • ${rIdx + 1}. Tur • Maç #${mIdx + 1}`)).join('');
+        sections.push(`<div class="space-y-2"><div class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider pt-2">Sağ Kanat — ${rIdx + 1}. Tur</div>${rows}</div>`);
+      });
+
+      sections.push(`
+        <div class="space-y-2 pt-2 border-t border-pink-500/30">
+          <div class="text-[11px] font-black text-amber-400 uppercase tracking-wider">★ GRAND FINAL (ŞAMPİYONLUK MAÇI) ★</div>
+          ${renderMatchRow(tree.grandFinal, 'F', 0, 0, 'Büyük Final')}
+        </div>
+      `);
+
+      box.innerHTML = sections.join('');
+
+      document.querySelectorAll('.btn-save-match-score').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const side = btn.getAttribute('data-side') as 'L' | 'R' | 'F';
+          const rIdx = Number(btn.getAttribute('data-r'));
+          const mIdx = Number(btn.getAttribute('data-m'));
+
+          const s1 = Number((document.getElementById(`sc1-${side}-${rIdx}-${mIdx}`) as HTMLInputElement)?.value || 0);
+          const s2 = Number((document.getElementById(`sc2-${side}-${rIdx}-${mIdx}`) as HTMLInputElement)?.value || 0);
+
+          if (s1 === s2) {
+            showToast('Beraberlik olamaz, kazanan takımın skoru yüksek olmalıdır!', 'error');
+            return;
+          }
+
+          const updatedTree = buildInitialStaffBracket(selectedStaffTour!);
+          let nextStatus = selectedStaffTour!.status === 'Kayıtlar Açık' ? 'Devam Ediyor' : selectedStaffTour!.status;
+
+          if (side === 'F') {
+            if (!updatedTree.grandFinal.t1 || !updatedTree.grandFinal.t2) return;
+            updatedTree.grandFinal.t1.score = s1;
+            updatedTree.grandFinal.t2.score = s2;
+            updatedTree.grandFinal.t1.isWinner = s1 > s2;
+            updatedTree.grandFinal.t2.isWinner = s2 > s1;
+            nextStatus = 'Tamamlandı';
+          } else {
+            const wing = side === 'L' ? updatedTree.left : updatedTree.right;
+            const match = wing[rIdx][mIdx];
+            if (!match.t1 || !match.t2) return;
+
+            match.t1.score = s1;
+            match.t2.score = s2;
+            match.t1.isWinner = s1 > s2;
+            match.t2.isWinner = s2 > s1;
+
+            const winnerClone: StaffParticipant = {
+              ...(s1 > s2 ? match.t1 : match.t2),
+              score: '-',
+              isWinner: false
+            };
+
+            if (rIdx + 1 < wing.length) {
+              const nextMatch = wing[rIdx + 1][Math.floor(mIdx / 2)];
+              if (mIdx % 2 === 0) nextMatch.t1 = winnerClone;
+              else nextMatch.t2 = winnerClone;
+            } else {
+              if (side === 'L') updatedTree.grandFinal.t1 = winnerClone;
+              else updatedTree.grandFinal.t2 = winnerClone;
+            }
+          }
+
+          await saveStaffBracketToApi(updatedTree, nextStatus);
+        });
+      });
+    };
+
+    document.getElementById('staff-tour-select')?.addEventListener('change', (e) => {
+      const id = (e.target as HTMLSelectElement).value;
+      selectedStaffTour = staffTournaments.find(x => x.id === id) || null;
+      syncTourManageBox();
+      renderBracketMatches();
+    });
+
+    document.getElementById('staff-tour-status')?.addEventListener('change', async (e) => {
+      if (!selectedStaffTour) return;
+      const newStatus = (e.target as HTMLSelectElement).value;
+      const tree = buildInitialStaffBracket(selectedStaffTour);
+      await saveStaffBracketToApi(tree, newStatus);
+    });
+
+    document.getElementById('staff-tour-edit-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selectedStaffTour) return;
+      const payload = {
+        title: (document.getElementById('edit-tour-title') as HTMLInputElement).value.trim(),
+        prizePool: (document.getElementById('edit-tour-prize') as HTMLInputElement).value.trim(),
+        date: (document.getElementById('edit-tour-date') as HTMLInputElement).value.trim(),
+        description: (document.getElementById('edit-tour-desc') as HTMLInputElement).value.trim()
+      };
+      try {
+        const res = await apiFetch(`/api/tournaments/${encodeURIComponent(selectedStaffTour.id)}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        }, { json: true });
+        if (res.ok) {
+          showToast('Turnuva bilgileri güncellendi!');
+          await loadStaffTournaments(selectedStaffTour.id);
+        } else {
+          showToast('Turnuva güncellenemedi.', 'error');
+        }
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    document.getElementById('btn-delete-tournament')?.addEventListener('click', async () => {
+      if (!selectedStaffTour) return;
+      if (!confirm(`"${selectedStaffTour.title}" turnuvasını kalıcı olarak silmek istediğinize emin misiniz?`)) return;
+      try {
+        const res = await apiFetch(`/api/tournaments/${encodeURIComponent(selectedStaffTour.id)}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast('Turnuva silindi!');
+          await loadStaffTournaments();
+        } else {
+          showToast('Turnuva silinemedi!', 'error');
+        }
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    document.getElementById('btn-reset-bracket')?.addEventListener('click', async () => {
+      if (!selectedStaffTour) return;
+      if (!confirm(`"${selectedStaffTour.title}" turnuvasının tüm maç skorlarını sıfırlamak istediğine emin misin?`)) return;
+      try {
+        const res = await apiFetch(`/api/tournaments/${encodeURIComponent(selectedStaffTour.id)}/bracket`, {
+          method: 'DELETE'
+        });
+        if (res.ok) {
+          showToast('Braket sıfırlandı!');
+          await loadStaffTournaments(selectedStaffTour.id);
+        } else {
+          showToast('Braket sıfırlanamadı!', 'error');
+        }
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    document.getElementById('staff-quick-tour-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = (document.getElementById('st-tour-title') as HTMLInputElement).value.trim();
+      const modeSel = document.getElementById('st-tour-mode') as HTMLSelectElement;
+      const teamSize = Number(modeSel.value);
+      const modeLabel = modeSel.options[modeSel.selectedIndex].getAttribute('data-label') || '2v2 Duo';
+      const bracketSize = Number((document.getElementById('st-tour-size') as HTMLSelectElement).value);
+      const prizePool = (document.getElementById('st-tour-prize') as HTMLInputElement).value.trim();
+      const date = (document.getElementById('st-tour-date') as HTMLInputElement).value.trim();
+
+      try {
+        const res = await apiFetch('/api/tournaments', {
+          method: 'POST',
+          body: JSON.stringify({
+            id: `tour-${Date.now()}`,
+            title,
+            description: `${currentStaff.username} tarafından oluşturulan resmi ${modeLabel} turnuvası.`,
+            prizePool,
+            sponsor: currentStaff.username,
+            modeLabel,
+            teamSize,
+            bracketSize,
+            date
+          })
+        }, { json: true });
+        if (res.ok) {
+          showToast(`"${title}" turnuvası veritabanına eklendi ve /tournaments sayfasında açıldı!`);
+          (e.target as HTMLFormElement).reset();
+          await loadStaffTournaments();
+        } else {
+          showToast('Turnuva oluşturulamadı.', 'error');
+        }
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    // 4. UHC ARENA KONTROLÜ
+    document.querySelectorAll('.uhc-quick-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const cmd = btn.getAttribute('data-uhc-cmd');
+        if (!cmd) return;
+        if (await pushBridgeCommand(cmd, 'uhc')) {
+          showToast(`[UHC] Emir kuyruğa gönderildi: ${cmd}`);
+        }
+      });
+    });
+
+    document.getElementById('uhc-setslots-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const slotsInput = document.getElementById('uhc-slots-input') as HTMLInputElement;
+      const slots = Number(slotsInput?.value || 0);
+      if (slots < 2) {
+        showToast('Geçerli bir slot sayısı girin!', 'error');
+        return;
+      }
+      if (await pushBridgeCommand(`setslots ${slots}`, 'uhc')) {
+        showToast(`[UHC] Oyuncu slotu ${slots} olarak kuyruğa gönderildi!`);
+      }
+    });
+
+    document.getElementById('uhc-announce-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgInput = document.getElementById('uhc-announce-input') as HTMLInputElement;
+      const msg = msgInput?.value.trim();
+      if (!msg) return;
+      if (await pushBridgeCommand(`announce ${msg}`, 'uhc')) {
+        showToast('[UHC] Duyuru kuyruğa gönderildi!');
+        msgInput.value = '';
+      }
+    });
+
+    // 5. TRTIER TEST MERKEZİ
+    document.getElementById('staff-tier-assign-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nick = (document.getElementById('tier-student-nick') as HTMLInputElement).value.trim();
+      const kit = (document.getElementById('tier-kit-mode') as HTMLSelectElement).value;
+      const tier = (document.getElementById('tier-grade') as HTMLSelectElement).value;
+
+      try {
+        const res = await apiFetch(`/api/player/${encodeURIComponent(nick)}/tier`, {
+          method: 'PUT',
+          body: JSON.stringify({ kit, tier })
+        }, { json: true });
+        if (!res.ok) {
+          showToast('Derece kaydedilemedi!', 'error');
+          return;
+        }
+        showToast(`${nick} oyuncusunun ${kit.toUpperCase()} derecesi ${tier} olarak kaydedildi!`);
+        (e.target as HTMLFormElement).reset();
+      } catch {
+        showToast('API bağlantı hatası!', 'error');
+      }
+    });
+
+    // CANLI OTURUM VE YETKİ DOĞRULAMA (/api/auth/me)
+    const initStaffPanel = async () => {
+      if (!getToken()) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+
+      const freshUser = await syncSession(true);
+      if (!freshUser) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+
+      currentStaff = freshUser;
+      const roleKey = (freshUser.role || '').trim().toLowerCase();
+      const roleData = modPermissions[roleKey];
+
+      if (!roleData) {
+        loadingEl?.classList.add('hidden');
+        unauthorizedEl?.classList.remove('hidden');
+        return;
+      }
+
+      loadingEl?.classList.add('hidden');
+      contentEl?.classList.remove('hidden');
+
+      const staffUsername = document.getElementById('staff-username');
+      const staffRoleBadge = document.getElementById('staff-role-badge');
+      const staffAvatar = document.getElementById('staff-avatar') as HTMLImageElement;
+
+      if (staffUsername) staffUsername.textContent = freshUser.username;
+      if (staffAvatar) staffAvatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(freshUser.username)}/48`;
+      if (staffRoleBadge) {
+        staffRoleBadge.textContent = roleData.label;
+        staffRoleBadge.className = `text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border ${roleData.badge}`;
+      }
+
+      if (roleData.isAdmin) {
+        document.getElementById('bridge-admin-link')?.classList.replace('hidden', 'flex');
+        document.getElementById('bridge-media-link')?.classList.replace('hidden', 'flex');
+      }
+
+      const btnMap: Record<string, string> = {
+        'tab-punishments': 'nav-punish',
+        'tab-chat-control': 'nav-chat-control',
+        'tab-tournament': 'nav-tournament',
+        'tab-uhc-host': 'nav-uhc-host',
+        'tab-tier-testing': 'nav-tier-testing'
+      };
+
+      roleData.tabs.forEach((tabId, index) => {
+        const btn = document.getElementById(btnMap[tabId]);
+        const pane = document.getElementById(tabId);
+        if (btn) {
+          btn.classList.replace('hidden', 'flex');
+          if (index === 0) {
+            btn.classList.add('bg-white/10', 'text-white');
+            btn.classList.remove('text-gray-400');
+            pane?.classList.remove('hidden');
+          }
+        }
+      });
+
+      renderPunishHistory();
+      loadStaffTournaments();
+    };
+
+    initStaffPanel();
+  </script>
+</BaseLayout>
